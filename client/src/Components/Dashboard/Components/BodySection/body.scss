@@ -1,0 +1,21 @@
+.mainContent{
+    flex: 1;                     /* 🔥 CLAVE: NO usar width fija */
+  height: 100%;
+  padding: 2rem;
+  overflow: auto;
+  background: rgb(241, 239, 239);
+
+    .bottom{
+        margin-top: 2rem;
+  display: flex;
+  gap: 2rem;
+  align-items: flex-start;
+    }
+}
+
+//media query
+@media screen and (max-width: 918px) {
+    .bottom{
+        flex-direction: column;
+    }
+}

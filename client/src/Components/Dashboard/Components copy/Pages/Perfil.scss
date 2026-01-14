@@ -1,0 +1,244 @@
+:root {
+  --primaryColor: hsl(219, 57%, 51%);
+  --hoverColor: hsl(219, 61%, 65%);
+  --paleBlue: hsl(219, 91%, 82%);
+  --whiteColor: hsl(0, 0%, 100%);
+  --blackColor: hsl(0, 0%, 18%);
+  --greyText: hsl(0, 0%, 75%);
+  --bgColor: hsl(0, 0%, 95%);
+  --inputColor: hsl(330, 12%, 97%);
+
+  --biggestFontSize: 2.5rem;
+  --h1FontSize: 1.5rem;
+  --h2FontSize: 1.25rem;
+  --h3FontSize: 1rem;
+  --normalFontSize: .938rem;
+  --smallFontSize: .813rem;
+  --smallestFontSize: .75rem;
+}
+
+.upSection {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: calc(100% - 22%);
+  padding: 2rem;
+  background: var(--bgColor);
+  overflow-y: auto;
+
+  .user-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 900px;
+
+    .title h1 {
+      font-size: 35px;
+      font-weight: 700;
+      color: var(--blackColor);
+      margin: 0;
+    }
+
+    .adminDiv {
+      display: flex;
+      justify-content: flex-end;
+
+      .icon {
+        font-size: 40px;
+      }
+
+      .notif-wrapper {
+  position: relative;
+
+  .notif-dot {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    height: 12px;
+    width: 12px;
+    background: red;
+    border-radius: 50%;
+  }
+
+  .new-alert {
+    color: red !important;
+    animation: notifPulse 1s ease-in-out infinite;
+  }
+}
+
+@keyframes notifPulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+
+    }
+  }
+
+  .perfil-wrapper {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    padding: 2rem;
+  }
+
+  .perfil-card {
+    background: white;
+    width: 100%;
+    max-width: 700px;
+    border-radius: 20px;
+    padding: 3rem 4rem;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+  }
+
+  .perfil-header {
+    display: flex;
+    align-items: center;
+    gap: 1.2rem;
+    margin-bottom: 2rem;
+
+    .perfil-avatar {
+      width: 100px;
+      height: 100px;
+      background: #eef2ff;
+      color: var(--primaryColor);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border-radius: 50%;
+      box-shadow: inset 0 0 10px rgba(65, 55, 248, 0.2);
+    }
+
+    .perfil-nombre h2 {
+      font-size: 1.6rem;
+      margin: 0;
+    }
+
+    .perfil-nombre p {
+      color: #64748b;
+      margin-top: 4px;
+    }
+  }
+
+  .perfil-info {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+
+    .info-item {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      color: #475569;
+      font-size: 1rem;
+      flex-wrap: wrap;              // ⬅ Permite que el correo NO se corte
+
+      span {
+        word-break: break-word;     // ⬅ Fuerza el correo a mostrarse completo
+      }
+
+      svg {
+        color: var(--primaryColor);
+      }
+
+      &.total {
+        background: #f1f5f9;
+        padding: 0.8rem 1rem;
+        border-radius: 12px;
+        font-weight: 600;
+      }
+    }
+  }
+}
+
+/* 📱📱 RESPONSIVE MOBILE (celulares) */
+@media screen and (max-width: 725px) {
+  .upSection {
+    position: relative;
+
+    .user-header {
+      display: flex !important;
+      align-items: center;
+      justify-content: center !important;
+      position: relative;
+      width: 100%;
+    }
+
+    /* 👉 CAMPANA A LA DERECHA */
+    .user-header .adminDiv {
+      position: absolute !important;
+      right: 0.8rem !important;   /* ⬅⬅ AHORA SIEMPRE A LA DERECHA */
+      top: 50%;
+      transform: translateY(-50%);
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+
+    .user-header .adminDiv .icon {
+      font-size: 32px !important;
+    }
+
+    /* El título centrado */
+    .user-header .title {
+      width: 100%;
+      text-align: center;
+    }
+
+    .user-header .title h1 {
+      margin: 0 auto;
+      font-size: 1.8rem;
+    }
+
+    .perfil-wrapper {
+      padding: 1rem 0;
+    }
+
+    .perfil-card {
+      padding: 2rem 1.5rem;
+      max-width: 100%;
+    }
+
+    .perfil-header {
+      flex-direction: column;
+      text-align: center;
+
+      .perfil-avatar {
+        width: 80px;
+        height: 80px;
+      }
+    }
+
+    .perfil-info .info-item {
+      font-size: 0.95rem;
+
+      span {
+        word-break: break-word;
+      }
+
+      &.total {
+        justify-content: center;
+        text-align: center;
+      }
+    }
+  }
+}
+
+
+/* 📱💻 RESPONSIVE TABLET */
+@media (min-width: 726px) and (max-width: 1024px) {
+  .upSection {
+    width: 100%;
+    padding: 2rem;
+
+    .perfil-card {
+      max-width: 600px;
+      padding: 2rem 2.5rem;
+    }
+
+    .perfil-header .perfil-avatar {
+      width: 90px;
+      height: 90px;
+    }
+  }
+}

@@ -1,0 +1,200 @@
+:root {
+  --primaryColor: hsl(219, 57%, 51%);
+  --hoverColor: hsl(219, 61%, 65%);
+  --whiteColor: hsl(0, 0%, 100%);
+  --blackColor: hsl(0, 0%, 18%);
+  --greyText: hsl(0, 0%, 75%);
+}
+
+.listingSection {
+  width: 100%;
+
+  /* ================== HEADER ================== */
+  .heading {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    h1 {
+      font-size: 1.5rem;
+      color: var(--blackColor);
+      font-weight: 700;
+    }
+
+    .btn {
+      border: 1px solid transparent;
+      font-weight: 500;
+    }
+
+    .btn:hover {
+      border-color: var(--primaryColor);
+    }
+  }
+
+  .listingLayout {
+    display: grid;                         /* 🔥 CLAVE */
+    grid-template-columns: minmax(0, 1fr) 220px;
+    gap: 2rem;
+    margin-top: 1.5rem;
+    width: 100%;
+    align-items: start;
+  }
+
+  /* ================== CONTENEDOR DE CARDS ================== */
+  .secContainer {
+    min-width: 0;                          /* 🔥 evita empujes */
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 1.5rem;
+  }
+
+  /* ================== CARD ================== */
+  .cardUI {
+    width: 230px;
+    border-radius: 16px;
+    color: #ffffff;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
+    transition: transform 0.25s ease;
+    padding-bottom: 1rem;
+
+    &:hover {
+      transform: translateY(-4px);
+    }
+  }
+
+  .cardIcon {
+    text-align: center;
+    padding-top: 0.7rem;
+
+    svg {
+      font-size: 1.8rem;
+      opacity: 0.95;
+    }
+  }
+
+  /* ================== COLORES POR ESTATUS ================== */
+  .cardUI.activo {
+    background: linear-gradient(#9479f5, #6640f2);
+  }
+  .cardUI.administrativo {
+    background: linear-gradient(#ff9d3c, #9f4302);
+  }
+  .cardUI.operaciones {
+    background: linear-gradient(#d84747, #931b1b);
+  }
+  .cardUI.comercial {
+    background: linear-gradient(#3a72ff, #021d80);
+  }
+  .cardUI.entregado {
+    background: linear-gradient(#0da35b, #014322);
+  }
+  .cardUI.pendiente{
+    background: linear-gradient(#ffe88e, #ffdd54);
+  }
+
+  /* ================== CONTENIDO CARD ================== */
+  .cardHeader {
+    text-align: center;
+    padding: 0.4rem 1rem;
+
+    .folio {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+  }
+
+  .cardContent {
+    padding: 0.6rem 1.2rem 0;
+  }
+
+  .cardRow {
+    display: flex;
+    justify-content: space-between;
+    margin: 0.35rem 0;
+
+    .label {
+      font-size: 0.78rem;
+      opacity: 0.85;
+    }
+
+    .value {
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+  }
+
+  /* ================== LEYENDA ================== */
+  .statusLegend {
+    width: 220px;
+    background: #ffffff;
+    border-radius: 14px;
+    padding: 1.2rem 1rem;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.12);
+    position: sticky;
+    top: 1.5rem;
+
+    h4 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+      color: var(--blackColor);
+      text-align: center;
+    }
+
+    .legendItem {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-bottom: 0.7rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--blackColor);
+
+      .dot {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+      }
+    }
+
+    .legendItem.activo .dot {
+      background: linear-gradient(#9479f5, #6640f2);
+    }
+    .legendItem.administrativo .dot {
+      background: linear-gradient(#ff9d3c, #9f4302);
+    }
+    .legendItem.operaciones .dot {
+      background: linear-gradient(#d84747, #931b1b);
+    }
+    .legendItem.comercial .dot {
+      background: linear-gradient(#3a72ff, #021d80);
+    }
+    .legendItem.entregado .dot {
+      background: linear-gradient(#0da35b, #014322);
+    }
+    .legendItem.pendiente .dot {
+      background: linear-gradient(#ffe88e, #e2bf31);
+    }
+  }
+}
+
+/* RESPONSIVE */
+/* Tablet y móvil: leyenda ABAJO */
+@media (max-width: 1024px) {
+  .listingSection {
+    .listingLayout {
+      grid-template-columns: 1fr;   /* 🔥 baja la leyenda */
+    }
+
+    .statusLegend {
+      width: 100%;
+      position: relative;
+      top: 0;
+    }
+
+    .secContainer {
+      justify-items: center;
+    }
+  }
+}

@@ -1,0 +1,491 @@
+:root {
+  --primaryColor: hsl(219, 57%, 51%);
+  --hoverColor: hsl(219, 61%, 65%);
+  --paleBlue: hsl(219, 91%, 82%);
+  --whiteColor: hsl(0, 0%, 100%);
+  --blackColor: hsl(0, 0%, 18%);
+  --greyText: hsl(0, 0%, 75%);
+  --bgColor: hsl(0, 0%, 95%);
+  --inputColor: hsl(330, 12%, 97%);
+
+  --biggestFontSize: 2.5rem;
+  --h1FontSize: 1.5rem;
+  --h2FontSize: 1.25rem;
+  --h3FontSize: 1rem;
+  --normalFontSize: 0.938rem;
+  --smallFontSize: 0.813rem;
+  --smallestFontSize: 0.75rem;
+
+  --border: #d1d5db;
+  --lightGray: #f3f4f6;
+  --darkColor: #1f2937;
+}
+
+.upSection {
+  .progreso-header {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 1.2rem 0;
+
+    .title h1 {
+      font-size: var(--biggestFontSize);
+      font-weight: 800;
+      color: var(--blackColor);
+      white-space: normal !important;
+      line-height: 1.1;
+    }
+
+    .search {
+      display: flex;
+      align-items: center;
+      background: var(--inputColor);
+      padding: 0.55rem 0.9rem;
+      border-radius: 12px;
+      gap: 0.5rem;
+      min-width: 200px;
+      max-width: 360px;
+      width: 100%;
+
+      input {
+        border: none;
+        outline: none;
+        background: transparent;
+        width: 100%;
+        font-size: var(--normalFontSize);
+        min-width: 0;
+      }
+
+      .icon {
+        font-size: 1.2rem;
+        color: var(--greyText);
+        flex-shrink: 0;
+      }
+    }
+
+    .adminDiv {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      min-width: 60px !important;     /* evita colapso */
+      height: 45px;
+
+      flex-shrink: 0 !important;      /* protege la campana */
+
+      .icon {
+        font-size: 1.9rem;
+        color: var(--blackColor);
+        min-width: 28px !important;   /* asegura visibilidad */
+        flex-shrink: 0 !important;
+      }
+    }
+  }
+
+   /* ÍCONO DE NOTIFICACIONES */
+  .notif-wrapper {
+    position: relative;
+
+    .icon {
+      transition: 0.28s ease;
+      color: #455a64;
+
+      &.new-alert {
+        color: var(--notif-color) !important;
+        transform: scale(1.12);
+        animation: notifShake 0.45s ease-in-out;
+        filter: drop-shadow(0px 0px 4px var(--notif-glow));
+      }
+    }
+
+    .notif-dot {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 13px;
+      height: 13px;
+      background: var(--notif-color);
+      border-radius: 50%;
+      border: 2px solid white;
+      animation: notifPulse 1.2s infinite ease-out;
+    }
+  }
+
+  .progreso-container {
+    margin-top: 2.5rem;
+  }
+
+  .mensaje-inicial,
+  .sin-notas,
+  .cargando {
+    margin-top: 2rem;
+    text-align: center;
+    font-size: 1.1rem;
+    opacity: 0.75;
+    color: #4b5563;
+  }
+
+  /* GRID DE NOTAS GRANDES */
+  .notas-grid {
+    margin-top: 1.5rem;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(260px, 1fr));
+    gap: 1.8rem;
+  }
+
+  .nota-card {
+    background: #ffffff;
+    border-radius: 18px;
+    padding: 1.4rem 1.5rem;
+    border-left: 6px solid var(--primaryColor);
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
+    transition: 0.25s ease;
+    display: flex;
+    flex-direction: column;
+    min-height: 200px;
+
+    &.editing {
+      border-color: var(--hoverColor);
+      box-shadow: 0 12px 32px rgba(37, 99, 235, 0.25);
+    }
+
+    .nota-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.6rem;
+
+      .nota-title {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+
+        h3 {
+          font-size: 1.15rem;
+          font-weight: 700;
+          color: var(--darkColor);
+        }
+
+        .nota-etapa-icon {
+          font-size: 1.4rem;
+          padding: 0.45rem;
+          border-radius: 10px;
+          background: var(--lightGray);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+      }
+
+      .btn-editar-nota {
+        border: none;
+        background: rgba(37, 99, 235, 0.08);
+        color: #1d4ed8;
+        padding: 0.45rem 0.8rem;
+        border-radius: 999px;
+        font-size: 0.85rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        cursor: pointer;
+        transition: 0.2s ease;
+
+        svg {
+          font-size: 0.9rem;
+        }
+
+        &:hover {
+          background: rgba(37, 99, 235, 0.14);
+        }
+      }
+    }
+
+    .fecha {
+      margin-top: 0.55rem;
+      opacity: 0.7;
+      font-size: 0.86rem;
+      color: #6b7280;
+    }
+
+    .usuario {
+      font-weight: 600;
+      margin-top: 0.3rem;
+      font-size: 0.9rem;
+      color: #374151;
+
+      strong {
+        color: #111827;
+      }
+    }
+
+    .descripcion {
+      margin-top: 0.8rem;
+      background: #f9fafb;
+      padding: 0.95rem 1rem;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      color: #111827;
+      border: 1px solid #e5e7eb;
+      line-height: 1.4;
+      flex-grow: 1;
+    }
+
+    /* Área de edición */
+    .nota-edit-area {
+      margin-top: 0.9rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+
+      textarea {
+        width: 100%;
+        min-height: 90px;
+        padding: 0.9rem 1rem;
+        border-radius: 12px;
+        border: 2px solid var(--border);
+        resize: vertical;
+        font-size: 0.95rem;
+        outline: none;
+        background: #f9fafb;
+
+        &:focus {
+          border-color: var(--primaryColor);
+          box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+          background: #ffffff;
+        }
+      }
+
+      .nota-edit-actions {
+        display: flex;
+        gap: 0.6rem;
+        justify-content: flex-end;
+
+        .btn-guardar,
+        .btn-cancelar {
+          padding: 0.55rem 1.2rem;
+          border-radius: 999px;
+          border: none;
+          cursor: pointer;
+          font-size: 0.85rem;
+          font-weight: 600;
+          transition: 0.2s ease;
+        }
+
+        .btn-guardar {
+          background: var(--primaryColor);
+          color: #ffffff;
+
+          &:hover {
+            background: var(--hoverColor);
+          }
+        }
+
+        .btn-cancelar {
+          background: #e5e7eb;
+          color: #374151;
+
+          &:hover {
+            background: #d1d5db;
+          }
+        }
+      }
+    }
+  }
+
+  /* FORMULARIO MÁS CHIQUITO DEBAJO */
+  .nueva-nota-card {
+    margin-top: 2.7rem;
+    background: #f9fafb;
+    padding: 1.6rem 1.7rem;
+    border-radius: 18px;
+    border: 2px dashed var(--border);
+    transition: 0.3s ease;
+    max-width: 520px;         /* 🔹 Más pequeño que el grid */
+    margin-left: auto;
+    margin-right: auto;       /* 🔹 Centrado */
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+
+    &:hover {
+      border-color: var(--primaryColor);
+      background: #ffffff;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+    }
+
+    h3 {
+      font-size: 1.3rem;
+      margin-bottom: 1rem;
+      color: var(--darkColor);
+      text-align: left;
+    }
+
+    label {
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-bottom: 0.3rem;
+      display: block;
+      color: #374151;
+    }
+
+    select,
+    textarea {
+      width: 100%;
+      padding: 0.85rem 1rem;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: #ffffff;
+      font-size: 0.95rem;
+      margin-bottom: 0.9rem;
+      outline: none;
+      transition: 0.22s ease;
+
+      &:focus {
+        border-color: var(--primaryColor);
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22);
+      }
+    }
+
+    textarea {
+      min-height: 100px;
+      resize: vertical;
+    }
+
+    button {
+      padding: 0.7rem 1.6rem;
+      background: var(--primaryColor);
+      color: white;
+      border-radius: 999px;
+      cursor: pointer;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: 0.2s ease;
+
+      &:hover {
+        background: var(--hoverColor);
+        transform: translateY(-1px);
+        box-shadow: 0 10px 20px rgba(37, 99, 235, 0.25);
+      }
+    }
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    padding: 0.9rem 1.3rem;
+    color: white;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    animation: fadeInOut 2.5s ease;
+    z-index: 2000;
+  }
+
+  .toast.error {
+    background: #e63946;
+  }
+  .toast.success {
+    background: #06d6a0;
+  }
+  .toast.info {
+    background: #457b9d;
+  }
+
+  @keyframes fadeInOut {
+    0% {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+    10% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    90% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+  }
+
+  /* COLORES POR ETAPA (borde izquierdo o detalles si quieres extender) */
+  .nota-card.material {
+    border-left-color: #1e90ff;
+  }
+  .nota-card.cita {
+    border-left-color: #00bcd4;
+  }
+  .nota-card.trabajo {
+    border-left-color: #8148ff;
+  }
+  .nota-card.memoria {
+    border-left-color: #ff9800;
+  }
+  .nota-card.factura {
+    border-left-color: #ff4f4f;
+  }
+  .nota-card.contrarecibo {
+    border-left-color: #00c46a;
+  }
+  .nota-card.finalizado {
+    border-left-color: #0d9488;
+  }
+  .nota-card.pendiente {
+    border-left-color: #ffdd54;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 1024px) {
+    .notas-grid {
+      grid-template-columns: repeat(2, minmax(240px, 1fr));
+    }
+  }
+
+  @media (max-width: 720px) {
+    .notas-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .nueva-nota-card {
+      width: 100%;
+      max-width: 100%;
+    }
+  }
+}
+
+  /*RESPONSIVE HEADER PARA TABLET Y CELULAR */
+@media (max-width: 1024px) {
+
+  .upSection .progreso-header {
+    display: grid !important;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "title title"
+      "search admin";
+    gap: 1rem;
+    width: 100%;
+    align-items: center;
+  }
+
+  .upSection .progreso-header .title {
+    grid-area: title;
+    text-align: center;
+  }
+
+  .upSection .progreso-header .search {
+    grid-area: search;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .upSection .progreso-header .adminDiv {
+    grid-area: admin;
+    justify-self: end;
+  }
+}
