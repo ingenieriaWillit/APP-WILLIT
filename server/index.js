@@ -1440,3 +1440,15 @@ api.get("/test-email", async (req, res) => {
     res.status(500).send("Error");
   }
 });
+
+
+
+
+api.get("/test-db", (req, res) => {
+  db.query("SELECT 1 + 1 AS test", (err, result) => {
+    if (err) {
+      return res.status(500).json({ error: err.message });
+    }
+    res.json({ ok: true, result });
+  });
+});
