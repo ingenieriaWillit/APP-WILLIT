@@ -43,7 +43,15 @@ const handleSubmit = async (e) => {
       console.log("📦 RESPONSE DATA:", response.data);
 
       // ✅ Guardar usuario en localStorage
-      localStorage.setItem("user", JSON.stringify(user));
+      const usuarioNormalizado = {
+        id_usuario: user.id_usuario,
+        nombre: user.nombre,
+        correo: user.correo,
+        empresa: user.empresa,
+        rol_usuario: user.rol_usuario
+      };
+
+      localStorage.setItem("user", JSON.stringify(usuarioNormalizado));
 
       // ✅ Conectar socket SOLO DESPUÉS DEL LOGIN y con datos del usuario
       connectSocket(user);

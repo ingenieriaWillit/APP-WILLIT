@@ -38,7 +38,7 @@ const GestionUsuario = () => {
 
     // DATOS DEL USUARIO INTERNO
     const usuarioLogueado = JSON.parse(localStorage.getItem("user"));
-    const idUsuario = usuarioLogueado?.ID_Usuario;
+    const idUsuario = usuarioLogueado?.id_usuario;
     const [hayNueva, setHayNueva] = useState(false);
     const KEY_INTERNO = "notiInternoVistas";
 
@@ -56,7 +56,7 @@ const GestionUsuario = () => {
         `${import.meta.env.VITE_API_URL}/notificaciones/${idUsuario}`
       );
 
-      const hay = res.data.some((n) => n.Leida === 0);
+      const hay = res.data.some((n) => n.leida === 0);
       setHayNueva(hay);
 
     } catch (error) {
@@ -97,10 +97,10 @@ const GestionUsuario = () => {
     // 🔹 Cargar usuarios desde el backend
     const fetchUsuarios = async () => {
       try {
-        if (!usuarioLogueado?.Correo) return;
-        console.log("📩 Solicitando usuarios, correo logueado:", usuarioLogueado.Correo);
+        if (!usuarioLogueado?.correo) return;
+        console.log("📩 Solicitando usuarios, correo logueado:", usuarioLogueado.correo);
         const response = await axios.get(
-        `${import.meta.env.VITE_API_URL}/usuarios/${encodeURIComponent(usuarioLogueado.Correo)}`
+        `${import.meta.env.VITE_API_URL}/usuarios/${encodeURIComponent(usuarioLogueado.correo)}`
       );
       setUsuarios(response.data);
 
@@ -132,11 +132,11 @@ const GestionUsuario = () => {
 
     //ABRIR MODAL EDITAR
     const handleUpdate = (u) => {
-        setEditingUser(u.ID_Usuario);
-        setNombre(u.Nombre || "");
-        setEmail(u.Correo || "");
-        setTelefono(u.Telefono || "");
-        setEmpresa(u.Empresa || "");
+        setEditingUser(u.id_usuario);
+        setNombre(u.nombre || "");
+        setEmail(u.correo || "");
+        setTelefono(u.telefono || "");
+        setEmpresa(u.empresa || "");
         setPassword("");
         setConfirmPassword("");
         setShowPassword(false);
@@ -260,8 +260,8 @@ const GestionUsuario = () => {
     //Filtro por nombre/correo
     const usuariosFiltrados = usuarios.filter(
         (u) =>
-        u.Nombre.toLowerCase().includes(busqueda.toLowerCase()) ||
-        u.Correo.toLowerCase().includes(busqueda.toLowerCase())
+        u.nombre.toLowerCase().includes(busqueda.toLowerCase()) ||
+        u.correo.toLowerCase().includes(busqueda.toLowerCase())
     );
 
     return(
@@ -320,25 +320,25 @@ const GestionUsuario = () => {
                                     </tr>
                             ) : (
                                 usuariosFiltrados.map((u) =>(
-                                    <tr key={u.ID_Usuario}>
-                                        <td>{u.Nombre}</td>
-                                        <td>{u.Correo}</td>
-                                        <td>{u.Empresa}</td>
-                                        <td>{u.Telefono}</td>
+                                    <tr key={u.id_usuario}>
+                                        <td>{u.nombre}</td>
+                                        <td>{u.correo}</td>
+                                        <td>{u.empresa}</td>
+                                        <td>{u.telefono}</td>
                                         <td>
                                             <span className={`status ${u.Estado}`}>{u.Estado}</span>
                                         </td>
                                         <td className="menu-cell">
                                             <div className="menu-wrapper" ref={menuRef}>
-                                                <button className="menu-btn" onClick={() => toggleMenu(u.ID_Usuario)}>
+                                                <button className="menu-btn" onClick={() => toggleMenu(u.id_usuario)}>
                                                     ⋮
                                                 </button>
-                                                {menuOpen === u.ID_Usuario && (
+                                                {menuOpen === u.id_usuario && (
                                                     <div className="menu-dropdown">
                                                     <button className="update" onClick={() => handleUpdate(u)}>
                                                         Actualizar
                                                     </button>
-                                                    <button className="delete" onClick={() => handleDelete(u.ID_Usuario)}>
+                                                    <button className="delete" onClick={() => handleDelete(u.id_usuario)}>
                                                         Eliminar
                                                     </button>
                                                 </div>

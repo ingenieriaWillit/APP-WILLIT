@@ -455,3 +455,21 @@ img, video{
 ::-webkit-scrollbar{
     display: none;
 }
+
+@media screen and (max-width: 768px) {
+
+  .dashboard {
+    height: 100vh !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .dashboardContainer {
+    height: 100vh !important;
+    width: 100% !important;
+    margin: 0 !important;
+    border-radius: 1 !important;
+    box-shadow: none !important;
+  }
+}

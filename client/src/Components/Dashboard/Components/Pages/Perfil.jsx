@@ -17,7 +17,7 @@ const Perfil = () => {
 
   //   DATOS USUARIO INTERNO
   const userLocal = JSON.parse(localStorage.getItem("user"));
-  const idUsuario = userLocal?.ID_Usuario; // 🔥 NECESARIO PARA NOTIFICACIONES
+  const idUsuario = userLocal?.id_usuario;
 
   //   NOTIFICACIONES
   const [hayNueva, setHayNueva] = useState(false);
@@ -33,13 +33,13 @@ const Perfil = () => {
 //CARGAR PERFIL
   useEffect(() => {
     const userData = JSON.parse(localStorage.getItem("user"));
-    if (!userData?.Correo) {
+    if (!userData?.correo) {
       console.error("Usuario no encontrado en sesión");
       setCargando(false);
       return;
     }
 
-    fetch(`${import.meta.env.VITE_API_URL}/perfil/${userData.Correo}`)
+    fetch(`${import.meta.env.VITE_API_URL}/perfil/${userData.correo}`)
       .then((res) => res.json())
       .then((data) => {
         setUsuario(data);
@@ -66,11 +66,12 @@ const Perfil = () => {
   // Verificar notificaciones pendientes
   const verificarNoLeidas = async () => {
     try {
+      if (!idUsuario) return;
       const res = await axios.get(
         `${import.meta.env.VITE_API_URL}/notificaciones/${idUsuario}`
       );
 
-      const hay = res.data.some((n) => n.Leida === 0);
+      const hay = res.data.some((n) => n.leida === 0);
       setHayNueva(hay);
     } catch (error) {
       console.error("Error verificando notificaciones:", error);
@@ -135,23 +136,23 @@ const Perfil = () => {
               <FaUser />
             </div>
             <div className="perfil-nombre">
-              <h2>{usuario.Nombre}</h2>
-              <p>{usuario.Empresa}</p>
+              <h2>{usuario.nombre}</h2>
+              <p>{usuario.empresa}</p>
             </div>
           </div>
 
           <div className="perfil-info">
             <div className="info-item">
               <MdMarkEmailRead size={20} />
-              <span>{usuario.Correo}</span>
+              <span>{usuario.correo}</span>
             </div>
             <div className="info-item">
               <IoMdBusiness size={20} />
-              <span>{usuario.Empresa}</span>
+              <span>{usuario.empresa}</span>
             </div>
             <div className="info-item">
               <BsFillTelephoneFill size={20} />
-              <span>{usuario.Telefono}</span>
+              <span>{usuario.telefono}</span>
             </div>
             <div className="info-item total">
               <IoDocuments size={22} />

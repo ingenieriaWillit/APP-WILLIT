@@ -35,7 +35,6 @@ const Historial = () => {
   const [descripcion, setDescripcion] = useState("");
   const [fecha, setFecha] = useState("");
   const [archivo, setArchivo] = useState(null);
-
   const [mensaje, setMensaje] = useState("");
   const [statusClass, setStatusClass] = useState("message");
 
@@ -46,10 +45,10 @@ const Historial = () => {
 
   // 🔥 OBTENER USUARIO
   const user = JSON.parse(localStorage.getItem("user"));
-  const idUsuario = user?.ID_Usuario;
-  const empresaUsuario = user?.Empresa || "";
+  const idUsuario = user?.id_usuario;
+  const empresaUsuario = user?.empresa || "";
   const empresaUserNorm = empresaUsuario.trim().toLowerCase();
-  const rolUsuario = user?.Rol_Usuario || "Cliente";
+  const rolUsuario = user?.rol_usuario || "Cliente";
 
   const KEY = "notiClienteVistas";
 
@@ -72,7 +71,7 @@ const Historial = () => {
       if (rolUsuario === "Cliente") {
         lista = lista.filter(
           (o) =>
-            o.Empresa?.toLowerCase() === empresaUsuario.toLowerCase()
+            o.empresa?.toLowerCase() === empresaUsuario.toLowerCase()
         );
       }
 
@@ -101,8 +100,8 @@ const Historial = () => {
   const ordenesFiltradas = ordenes.filter((orden) => {
      if (!orden) return false;
 
-    const folio = orden.Folio_Orden?.toLowerCase() || "";
-    const empresa = orden.Empresa?.toLowerCase() || "";
+    const folio = orden.folio_orden?.toLowerCase() || "";
+    const empresa = orden.empresa?.toLowerCase() || "";
     const q = busqueda.toLowerCase().trim();;
 
     const coincideTexto =
@@ -110,8 +109,8 @@ const Historial = () => {
 
     // FECHA (RANGO)
     let coincideFecha = true;
-    if (orden.Fecha) {
-      const fechaOrden = orden.Fecha.split("T")[0];
+    if (orden.fecha) {
+      const fechaOrden = orden.fecha.split("T")[0];
 
       if (fechaDesde && fechaOrden < fechaDesde) coincideFecha = false;
       if (fechaHasta && fechaOrden > fechaHasta) coincideFecha = false;
@@ -122,7 +121,7 @@ const Historial = () => {
 
   const abrirModalVer = async (o) => {
     try {
-      const folioReal = o.Folio_Orden || o.Folio_OS;
+      const folioReal = o.folio_orden || o.folio_os;
 
       const res = await axios.get(`${import.meta.env.VITE_API_URL}/po/${folioReal}`);
       const os = res.data;
@@ -130,13 +129,13 @@ const Historial = () => {
       setOrdenSeleccionada(os);
       setModo("editar");
 
-      setFolioOS(os.Folio_Orden || os.Folio_OS);
-      setFolioPO(os.Folio_PO || "");
-      setFolioCot(os.Folio_Cot || "");
-      setEmpresa(os.Empresa || "");
-      setDescripcion(os.Descripcion || "");
+      setFolioOS(os.folio_orden || os.folio_os);
+      setFolioPO(os.folio_po || "");
+      setFolioCot(os.folio_cot || "");
+      setEmpresa(os.empresa || "");
+      setDescripcion(os.descripcion || "");
 
-      const fechaBD = os.Fecha || "";
+      const fechaBD = os.fecha || "";
       const fechaLimpia = fechaBD.includes("T") ? fechaBD.split("T")[0] : fechaBD;
       setFecha(fechaLimpia);
 
@@ -165,7 +164,7 @@ const Historial = () => {
       }
 
       const folioReal =
-        ordenSeleccionada.Folio_Orden || ordenSeleccionada.Folio_OS;
+        ordenSeleccionada.folio_orden || ordenSeleccionada.folio_os;
 
       await axios.put(`${import.meta.env.VITE_API_URL}/po/${folioReal}`, formData);
 
@@ -202,7 +201,7 @@ const Historial = () => {
       const res = await axios.get(`${import.meta.env.VITE_API_URL}/notificaciones/${idUsuario}`);
 
       const hay = res.data.some(
-        (n) => n.Leida === 0
+        (n) => n.leida === 0
       );
 
       setHayNueva(hay);
@@ -220,7 +219,7 @@ const Historial = () => {
     const socket = getSocket();
 
     const handler = (notif) => {
-      const empresaNotif = notif.Empresa?.toLowerCase();
+      const empresaNotif = notif.empresa?.toLowerCase();
       if (empresaNotif !== empresaUserNorm) return;
 
       localStorage.setItem(KEY, "false");
@@ -325,19 +324,19 @@ const Historial = () => {
               </tr>
             ) : (
               ordenesFiltradas.map((o) => {
-                const folioReal = o.Folio_Orden || o.Folio_OS;
+                const folioReal = o.folio_orden || o.folio_os;
 
                 return (
                   <tr key={folioReal}>
                     <td>{folioReal}</td>
-                    <td>{o.Empresa}</td>
-                    <td>{o.Descripcion}</td>
-                    <td>{o.Fecha}</td>
-                    <td>{o.Fecha_Entrega || "Pendiente"}</td>
+                    <td>{o.empresa}</td>
+                    <td>{o.descripcion}</td>
+                    <td>{o.fecha}</td>
+                    <td>{o.fecha_Entrega || "Pendiente"}</td>
 
                     <td>
-                      <span className={`status ${o.Estatus?.toLowerCase()}`}>
-                        {o.Estatus}
+                      <span className={`status ${o.estatus?.toLowerCase()}`}>
+                        {o.estatus}
                       </span>
                     </td>
 

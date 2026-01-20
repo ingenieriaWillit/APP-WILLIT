@@ -31,8 +31,9 @@ const etapas = [
 ];
 
 export default function ProgresoOrden() {
-  const usuario = JSON.parse(localStorage.getItem("user"));
-  const idUsuario = usuario?.ID_Usuario;
+  const storedUser = localStorage.getItem("user");
+  const usuario = storedUser ? JSON.parse(storedUser) : null;
+  const idUsuario = usuario?.id_usuario;
   const [folio, setFolio] = useState("");
   const [notas, setNotas] = useState([]);
   const [descripcion, setDescripcion] = useState("");
@@ -76,7 +77,7 @@ export default function ProgresoOrden() {
     console.log("📡 ProgresoInterno escuchando socket");
 
     const handler = (notif) => {
-      if (notif.ID_Usuario !== idUsuario) return;
+      if (notif.id_usuario !== idUsuario) return;
 
       localStorage.setItem(KEY_INTERNO, "false");
 
@@ -184,8 +185,8 @@ export default function ProgresoOrden() {
   };
 
   const iniciarEdicion = (nota) => {
-    setEditingId(nota.ID);
-    setEditDescripcion(nota.Descripcion);
+    setEditingId(nota.id);
+    setEditDescripcion(nota.descripcion);
   };
 
   const cancelarEdicion = () => {
@@ -225,7 +226,7 @@ export default function ProgresoOrden() {
 
     setNotas((prev) =>
       prev.map((n) =>
-        n.ID === editingId ? { ...n, Descripcion: editDescripcion } : n
+        n.id === editingId ? { ...n, descripcion: editDescripcion } : n
       )
     );
 
@@ -283,15 +284,15 @@ export default function ProgresoOrden() {
         {folio.trim() !== "" && notas.length > 0 && (
           <div className="notas-grid">
             {notas.map((n) => {
-              const etapaInfo = etapas.find((e) => e.id === n.Etapa);
+              const etapaInfo = etapas.find((e) => e.id === n.etapa);
               return (
                 <div
-                  className={`nota-card ${n.Etapa} ${editingId === n.ID ? "editing" : ""}`}
-                  key={n.ID}
+                  className={`nota-card ${n.etapa} ${editingId === n.id ? "editing" : ""}`}
+                  key={n.id}
                 >
                   <div className="nota-header">
                     <div className="nota-title">
-                      <h3>{etapaInfo?.nombre || n.Etapa}</h3>
+                      <h3>{etapaInfo?.nombre || n.etapa}</h3>
                       <span className="nota-etapa-icon">{etapaInfo?.icon}</span>
                     </div>
 
@@ -303,12 +304,12 @@ export default function ProgresoOrden() {
                     </button>
                   </div>
 
-                  <p className="fecha">{n.Fecha}</p>
+                  <p className="fecha">{n.fecha?.split("T")[0]}</p>
                   <p className="usuario">
-                    Registrado por: <strong>{n.Usuario}</strong>
+                    Registrado por: <strong>{n.usuario}</strong>
                   </p>
 
-                  {editingId === n.ID ? (
+                  {editingId === n.id ? (
                     <div className="nota-edit-area">
                       <textarea
                         value={editDescripcion}
@@ -323,7 +324,7 @@ export default function ProgresoOrden() {
                         onChange={(e) => {
                           const nuevas = Array.from(e.target.files);
 
-                          setFotos((prev) => {
+                          setEditFotos((prev) => {
                             const combinadas = [...prev, ...nuevas];
                             console.log("🟢 Fotos acumuladas:", combinadas);
                             return combinadas;
@@ -344,7 +345,7 @@ export default function ProgresoOrden() {
                       </div>
                     </div>
                   ) : (
-                    <p className="descripcion">{n.Descripcion}</p>
+                    <p className="descripcion">{n.descripcion}</p>
                   )}
                 </div>
               );

@@ -227,3 +227,19 @@
        }
     }
 }
+
+@media screen and (max-width: 768px) {
+
+  .sideBar {
+    width: 65px !important;
+    min-width: 65px !important;
+  }
+
+  .sideBar .logoDiv h2 {
+    display: none;
+  }
+
+  .sideBar .smallText {
+    display: none;
+  }
+}

@@ -59,7 +59,7 @@ const Historial = () => {
 
   // 🔥 Usuario interno
   const user = JSON.parse(localStorage.getItem("user"));
-  const idUsuario = user?.ID_Usuario;
+  const idUsuario = user?.id_usuario;
 
   const KEY_INTERNO = "notiInternoVistas";
 
@@ -90,7 +90,7 @@ const Historial = () => {
         `${import.meta.env.VITE_API_URL}/notificaciones/${idUsuario}`
       );
 
-      const hay = res.data.some((n) => n.Leida === 0);
+      const hay = res.data.some((n) => n.leida === 0);
       setHayNueva(hay);
     } catch (error) {
       console.error("Error verificando notificaciones:", error);
@@ -146,8 +146,8 @@ const Historial = () => {
   const ordenesFiltradas = ordenes.filter((orden) => {
      if (!orden) return false;
 
-    const folio = orden.Folio_Orden?.toLowerCase() || "";
-    const empresa = orden.Empresa?.toLowerCase() || "";
+    const folio = orden.folio_orden?.toLowerCase() || "";
+    const empresa = orden.empresa?.toLowerCase() || "";
     const q = busqueda.toLowerCase().trim();;
 
     const coincideTexto =
@@ -155,8 +155,8 @@ const Historial = () => {
 
     // FECHA (RANGO)
     let coincideFecha = true;
-    if (orden.Fecha) {
-      const fechaOrden = orden.Fecha.split("T")[0];
+    if (orden.fecha) {
+      const fechaOrden = orden.fecha.split("T")[0];
 
       if (fechaDesde && fechaOrden < fechaDesde) coincideFecha = false;
       if (fechaHasta && fechaOrden > fechaHasta) coincideFecha = false;
@@ -168,7 +168,7 @@ const Historial = () => {
   // 🔥 FIX: Abrir modal
   const abrirModalVer = async (o) => {
     try {
-      const folioReal = o.Folio_Orden || o.Folio_OS;
+      const folioReal = o.folio_orden || o.folio_os;
 
       const res = await axios.get(`${import.meta.env.VITE_API_URL}/po/${folioReal}`);
       const os = res.data;
@@ -176,13 +176,13 @@ const Historial = () => {
       setOrdenSeleccionada(os);
       setModo("editar");
 
-      setFolioOS(os.Folio_Orden || os.Folio_OS);
-      setFolioPO(os.Folio_PO || "");
-      setFolioCot(os.Folio_Cot || "");
-      setEmpresa(os.Empresa || "");
-      setDescripcion(os.Descripcion || "");
+      setFolioOS(os.folio_orden || os.folio_oS);
+      setFolioPO(os.folio_po || "");
+      setFolioCot(os.folio_cot || "");
+      setEmpresa(os.empresa || "");
+      setDescripcion(os.descripcion || "");
 
-      const fechaBD = os.Fecha || "";
+      const fechaBD = os.fecha || "";
       const fechaLimpia = fechaBD.includes("T") ? fechaBD.split("T")[0] : fechaBD;
       setFecha(fechaLimpia);
 
@@ -207,8 +207,8 @@ const Historial = () => {
 
       if (archivo) {
         formData.append("archivoPO", archivo);
-      } else if (ordenSeleccionada?.Archivo_PO) {
-        formData.append("archivoActual", ordenSeleccionada.Archivo_PO);
+      } else if (ordenSeleccionada?.archivo_po) {
+        formData.append("archivoActual", ordenSeleccionada.archivo_po);
       }
 
       const folioReal =
@@ -461,12 +461,12 @@ const Historial = () => {
                   </thead>
                   <tbody>
                     {previewData.map((o) => (
-                      <tr key={o.Folio_Orden}>
-                        <td>{o.Folio_Orden}</td>
-                        <td>{o.Empresa}</td>
-                        <td>{o.Descripcion}</td>
-                        <td>{o.Fecha}</td>
-                        <td>{o.Estatus}</td>
+                      <tr key={o.folio_orden}>
+                        <td>{o.folio_orden}</td>
+                        <td>{o.empresa}</td>
+                        <td>{o.descripcion}</td>
+                        <td>{o.fecha}</td>
+                        <td>{o.estatus}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -501,19 +501,19 @@ const Historial = () => {
               </tr>
             ) : (
               ordenesFiltradas.map((o) => {
-                const folioReal = o.Folio_Orden || o.Folio_OS;
+                const folioReal = o.folio_orden || o.folio_os;
 
                 return (
                   <tr key={folioReal}>
                     <td>{folioReal}</td>
-                    <td>{o.Empresa}</td>
-                    <td>{o.Descripcion}</td>
-                    <td>{o.Fecha}</td>
-                    <td>{o.Fecha_Entrega || "Pendiente"}</td>
+                    <td>{o.empresa}</td>
+                    <td>{o.descripcion}</td>
+                    <td>{o.fecha}</td>
+                    <td>{o.fecha_entrega || "Pendiente"}</td>
 
                     <td>
-                      <span className={`status ${o.Estatus?.toLowerCase()}`}>
-                        {o.Estatus}
+                      <span className={`status ${o.estatus?.toLowerCase()}`}>
+                        {o.estatus}
                       </span>
                     </td>
 

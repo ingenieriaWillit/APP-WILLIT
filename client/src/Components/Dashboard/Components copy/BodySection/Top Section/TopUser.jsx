@@ -13,9 +13,9 @@ const Top = () => {
   const location = useLocation();
 
   const user = JSON.parse(localStorage.getItem("user")) || {};
-  const empresaUsuario = user.Empresa || "";
-  const idUsuario = user.ID_Usuario;
-  const rolUsuario = user.Rol_Usuario || "Cliente";
+  const empresaUsuario = user.empresa || "";
+  const idUsuario = user.id_usuario;
+  const rolUsuario = user.rol_usuario || "Cliente";
   const esInterno = rolUsuario === "Interno";
 
   const [hayNueva, setHayNueva] = useState(false);
@@ -27,33 +27,39 @@ const Top = () => {
 
   // Revisar si ya había entrado a notificaciones
   useEffect(() => {
-    const vistas = localStorage.getItem(KEY) === "true";
-    if (vistas) setHayNueva(false);
+    const checkStorage = () => {
+      const vistas = localStorage.getItem(KEY) === "true";
+      setHayNueva(!vistas);
+    };
+
+    checkStorage();
+
+    window.addEventListener("storage", checkStorage);
+
+    return () => window.removeEventListener("storage", checkStorage);
   }, []);
 
-  // ================================
-  // 🔍 VERIFICAR NO LEÍDAS (nuevo backend)
-  // ================================
+  // VERIFICAR NO LEÍDAS (nuevo backend)
   const verificarNoLeidas = async () => {
     try {
       const res = await axios.get(`${import.meta.env.VITE_API_URL}/notificaciones/${idUsuario}`);
-      const tienePendientes = res.data.some(n => n.Leida === 0);
+      const tienePendientes = res.data.some(n => n.leida === 0);
       setHayNueva(tienePendientes);
     } catch (error) {
       console.error("Error al verificar no leídas:", error);
     }
   };
 
-  // ================================
-  // 🔥 SOCKET
-  // ================================
+  // SOCKET
   useEffect(() => {
     verificarNoLeidas();
     const socket = getSocket();
 
     const handler = (data) => {
-      const empresaNotif = data.Empresa?.toLowerCase();
-      if (!esInterno && empresaNotif !== empresaUsuario.toLowerCase()) return;
+      const empresaNotif = (data.empresa || "").toLowerCase();
+      const empresaLocal = (empresaUsuario || "").toLowerCase();
+
+      if (!esInterno && empresaNotif !== empresaLocal) return;
 
       localStorage.setItem(KEY, "false");
 
@@ -64,6 +70,10 @@ const Top = () => {
 
     socket.on("nueva_notificacion", handler);
     return () => socket.off("nueva_notificacion", handler);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    verificarNoLeidas();
   }, [location.pathname]);
 
   // Apagar campana al entrar
@@ -77,11 +87,10 @@ const Top = () => {
   const abrirNotificaciones = () => {
     localStorage.setItem(KEY, "true");
     setHayNueva(false);
+    window.dispatchEvent(new Event("storage"));
   };
 
-  // ================================
   // Cargar órdenes del cliente
-  // ================================
   useEffect(() => {
     cargarOrdenes();
   }, []);
@@ -91,9 +100,9 @@ const Top = () => {
       const res = await axios.get(`${import.meta.env.VITE_API_URL}/po`);
       let filtradas = res.data;
 
-      if (!esInterno) {
+      if (!esInterno && empresaUsuario) {
         filtradas = filtradas.filter(
-          (o) => o.Empresa?.toLowerCase() === empresaUsuario.toLowerCase()
+          (o) => o.empresa?.toLowerCase() === empresaUsuario.toLowerCase()
         );
       }
 
@@ -104,7 +113,7 @@ const Top = () => {
       const año = new Date().getFullYear();
 
       const totalMesCalc = filtradas.filter((o) => {
-        const f = new Date(o.Fecha);
+        const f = new Date(o.fecha);
         return f.getMonth() + 1 === mes && f.getFullYear() === año;
       }).length;
 

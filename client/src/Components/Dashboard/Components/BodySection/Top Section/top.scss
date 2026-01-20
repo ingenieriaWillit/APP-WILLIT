@@ -333,103 +333,210 @@
 }
 
 //media queries
-@media screen and (max-width: 990px){
-    .cardSection{
-        flex-direction: column;
+/* ============================
+   RESPONSIVE OPTIMIZADO
+============================ */
 
-        .rightCard, .leftCard{
-            width: 100%;
-            flex-basis: 100%;
-        }
+/* Tablets y pantallas medianas */
+@media screen and (max-width: 1024px) {
 
-        .leftCard{
-            margin-top: 2rem;
-            align-self: flex-start;
-            height: 10px !important;
+  .topSection {
 
-            .sideBarCard{
-                display: block !important;
-            }
-        }
+    .headerSection {
+
+      .title h1 {
+        font-size: 28px;
+      }
+
+      .searchBar {
+        padding: 0.8rem 1rem;
+        gap: 0.5rem;
+      }
+
+      .adminDiv .icon {
+        font-size: 34px;
+      }
     }
+
+    .cardSection {
+      gap: 0.5rem;
+
+      .rightCard {
+        .text {
+          font-size: 24px;
+        }
+
+        .total2 h2 {
+          font-size: 24px;
+        }
+      }
+    }
+  }
 }
 
-@media screen and (max-width: 918px){
-    .headerSection{
-        .searchBar{
-            display: none;
+/* ============================
+   CELULARES GRANDES
+============================ */
+@media screen and (max-width: 768px) {
+
+  .topSection {
+
+    padding: 0.5rem;
+
+    .headerSection {
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+
+      .title h1 {
+        font-size: 22px;
+        text-align: center;
+      }
+
+      .searchBar {
+        width: 100%;
+        padding: 0.6rem 0.8rem;
+      }
+
+      .adminDiv {
+        .icon {
+          font-size: 28px;
         }
+      }
     }
+
+    .cardSection {
+      flex-direction: column;
+
+      .rightCard,
+      .leftCard {
+        width: 100%;
+        flex-basis: 100%;
+      }
+
+      .rightCard {
+        .blueCard {
+          padding: 0.6rem;
+          gap: 0.5rem;
+
+          .total {
+            font-size: var(--h2FontSize);
+            padding: 0.5rem;
+          }
+        }
+
+        .text {
+          font-size: 20px;
+          text-align: center;
+        }
+
+        .total2 h2 {
+          font-size: 20px;
+        }
+      }
+
+      .leftCard {
+        margin-top: 1rem;
+
+        .main {
+          height: auto;
+          padding: 0.8rem;
+        }
+      }
+    }
+  }
 }
 
-@media screen and (max-width: 725px){
-    .cardSection{
-        .leftCard{
-            .main{
-                width: 100%;
+/* ============================
+   CELULARES PEQUEÑOS
+============================ */
+@media screen and (max-width: 480px) {
+
+  .topSection {
+
+    .headerSection {
+
+      .title h1 {
+        font-size: 18px;
+      }
+
+      .searchBar {
+        display: none;
+      }
+
+      .adminDiv {
+        display: none;
+      }
+    }
+
+    .cardSection {
+
+      .rightCard {
+
+        .text {
+          font-size: 16px;
+        }
+
+        .blueCard {
+          flex-direction: column;
+          text-align: center;
+        }
+
+        .percentage {
+          display: none;
+        }
+      }
+
+      .leftCard {
+        .main {
+          text-align: center;
+
+          .textDiv {
+            h1 {
+              font-size: var(--h3FontSize);
             }
 
-            .sideBarCard{
-                display: none !important;
+            small {
+              font-size: var(--normalFontSize);
             }
+          }
         }
+      }
     }
+  }
 }
 
-@media screen and (max-width: 490px){
-    .headerSection{
-        .adminDiv{
-            display: none;
-        }
+/* ============================
+   DISPOSITIVOS MUY PEQUEÑOS
+============================ */
+@media screen and (max-width: 360px) {
 
-        .title{
-            text-align: center;
-            margin: auto;
-        }
+  .topSection {
+
+    .headerSection {
+      .title h1 {
+        font-size: 16px;
+      }
     }
 
-    .cardSection{
-        .rightCard{
-            text-align: center;
+    .cardSection {
+      .rightCard {
+        padding: 0.5rem;
 
-            .buttons{
-                margin: auto;
-                flex-direction: column;
-
-                .btn{
-                    width: 100;
-                }
-            }
+        .text {
+          font-size: 14px;
         }
-
-        .leftCard{
-            .main{
-                display: flex;
-                align-items: center;
-                justify-content: center;
-
-                .textDiv{
-                    margin: auto;
-                }
-                &::before{
-                    width: 100% !important;
-                }
-            }
-        }
+      }
     }
+  }
 }
 
-@media screen and (max-width: 390px){
-    .topSection{
-        .cardSection{
-            .rightCard{
-                text-align: center;
-                padding: 2rem 1rem;
-
-                h1{
-                    font-size: var(--h1FontSize);
-                }
-            }
-        }
-    }
+/* ============================
+   SOPORTE PARA IPHONE NOTCH
+============================ */
+@supports(padding: max(0px)) {
+  .topSection {
+    padding-left: max(0.5rem, env(safe-area-inset-left));
+    padding-right: max(0.5rem, env(safe-area-inset-right));
+  }
 }

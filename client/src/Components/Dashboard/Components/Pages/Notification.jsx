@@ -23,8 +23,13 @@ const Notification = () => {
   const [loading, setLoading] = useState(true);
   const socketRef = useRef(null);
 
-  const user = JSON.parse(localStorage.getItem("user"));
-  const idUsuario = user?.ID_Usuario;
+  const storedUser = localStorage.getItem("user");
+  const user = storedUser ? JSON.parse(storedUser) : null;
+
+  const idUsuario = user?.id_usuario;
+
+  console.log("🔍 Usuario desde storage:", user);
+  console.log("🔍 idUsuario detectado:", idUsuario);
 
   // ===============================
   // CARGAR + ORDENAR + MARCAR LEÍDAS
@@ -37,28 +42,33 @@ const Notification = () => {
 
       const filtradas = res.data.filter(n =>
         ["nota", "nueva", "eliminacion"].includes(
-          n.Tipo?.toLowerCase()
+          n.tipo?.toLowerCase()
         )
       );
 
       const normalizadas = filtradas.map(n => ({
-        ...n,
-        Adjuntos: Array.isArray(n.Adjuntos)
-          ? n.Adjuntos
-          : typeof n.Adjuntos === "string" && n.Adjuntos.length
-          ? n.Adjuntos.split(",")
+        id: n.id,
+        tipo: n.tipo,
+        mensaje: n.mensaje,
+        fecha: n.fecha,
+        folio: n.folio,
+        leida: n.leida,
+        adjuntos: Array.isArray(n.adjuntos)
+          ? n.adjuntos
+          : typeof n.adjuntos === "string" && n.adjuntos.length
+          ? n.adjuntos.split(",")
           : []
       }));
 
       const ordenadas = normalizadas.sort(
-        (a, b) => new Date(b.Fecha) - new Date(a.Fecha)
+        (a, b) => new Date(b.fecha) - new Date(a.fecha)
       );
 
       setNotificaciones(ordenadas);
 
       const noLeidas = ordenadas
-        .filter(n => n.Leida === 0)
-        .map(n => n.ID);
+        .filter(n => n.leida === 0)
+        .map(n => n.id);
 
       if (noLeidas.length > 0) {
         await axios.post(
@@ -82,7 +92,11 @@ const Notification = () => {
 
   // SOCKET.IO
   useEffect(() => {
-    if (!idUsuario) return;
+    if (!idUsuario) {
+      console.warn("⚠️ No hay idUsuario válido. Abortando carga.");
+      setLoading(false);
+      return;
+    }
 
     cargarYMarcar();
 
@@ -122,15 +136,15 @@ const Notification = () => {
           <p className="no-data">Sin notificaciones por el momento.</p>
         ) : (
           notificaciones.map((n) => {
-            const autor = extraerAutor(n.Mensaje);
+            const autor = extraerAutor(n.mensaje);
 
             return (
-              <div className="notification-card" key={n.ID}>
+              <div className="notification-card" key={n.id}>
                 <div className="notif-header">
-                  <span className={`tag tag-${n.Tipo.toLowerCase()}`}>
-                    {n.Tipo.toUpperCase()}
+                  <span className={`tag tag-${n.tipo.toLowerCase()}`}>
+                    {n.tipo.toUpperCase()}
                   </span>
-                  <span className="date">{n.Fecha}</span>
+                  <span className="date">{n.fecha}</span>
                 </div>
 
                 <div className="mensaje">
@@ -139,17 +153,17 @@ const Notification = () => {
                       Nota registrada por <b>{autor}</b>
                     </div>
                   )}
-                  {n.Mensaje}
+                  {n.mensaje}
                 </div>
 
-                {n.Adjuntos.length > 0 && (
+                {n.adjuntos.length > 0 && (
                   <div className="adjuntos">
                     <p className="adjuntos-title">
-                      Evidencia ({n.Adjuntos.length})
+                      Evidencia ({n.adjuntos.length})
                     </p>
 
                     <div className="adjuntos-grid">
-                      {n.Adjuntos.slice(0, 3).map((a, i) => (
+                      {n.adjuntos.slice(0, 3).map((a, i) => (
                         <a
                           key={i}
                           href={`${UPLOADS}/${a}`}
@@ -171,9 +185,9 @@ const Notification = () => {
                         </a>
                       ))}
 
-                      {n.Adjuntos.length > 3 && (
+                      {n.adjuntos.length > 3 && (
                         <div className="adjunto-more">
-                          +{n.Adjuntos.length - 3}
+                          +{n.adjuntos.length - 3}
                         </div>
                       )}
                     </div>
@@ -181,7 +195,7 @@ const Notification = () => {
                 )}
 
                 <div className="folio">
-                  Folio relacionado: <b>{n.Folio}</b>
+                  Folio relacionado: <b>{n.folio}</b>
                 </div>
               </div>
             );

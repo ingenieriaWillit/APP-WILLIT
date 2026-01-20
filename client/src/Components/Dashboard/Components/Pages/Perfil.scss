@@ -265,3 +265,134 @@
     }
   }
 }
+
+/* =========================================
+   CELULARES GRANDES (Android / iPhone)
+========================================= */
+
+@media screen and (max-width: 768px) {
+
+  .upSection {
+    padding: 1rem;
+    width: 100% !important;
+  }
+
+  .header {
+    flex-direction: column;
+    align-items: center;
+    gap: 0.8rem;
+
+    .title h1 {
+      font-size: 1.6rem !important;
+      text-align: center;
+    }
+
+    .adminDiv {
+      align-self: flex-end;
+
+      .icon {
+        font-size: 30px !important;
+      }
+    }
+  }
+
+  .perfil-wrapper {
+    padding: 1rem 0 !important;
+    min-height: auto !important;
+  }
+
+  .perfil-card {
+    max-width: 100% !important;
+    padding: 1.6rem 1.4rem !important;
+  }
+
+  .perfil-header {
+    flex-direction: column;
+    text-align: center;
+
+    .perfil-avatar {
+      width: 80px !important;
+      height: 80px !important;
+    }
+
+    .perfil-nombre h2 {
+      font-size: 1.3rem !important;
+    }
+  }
+
+  .perfil-info {
+    .info-item {
+      font-size: 0.9rem !important;
+      word-break: break-word;
+
+      &.total {
+        justify-content: center;
+        text-align: center;
+      }
+    }
+  }
+}
+
+/* =========================================
+   CELULARES PEQUEÑOS
+========================================= */
+
+@media screen and (max-width: 480px) {
+
+  .upSection {
+    padding: 0.8rem;
+  }
+
+  .header {
+
+    .title h1 {
+      font-size: 1.3rem !important;
+    }
+
+    .adminDiv {
+      justify-content: center;
+      width: 100%;
+    }
+  }
+
+  .perfil-card {
+    padding: 1.3rem 1rem !important;
+  }
+
+  .perfil-header {
+    .perfil-avatar {
+      width: 70px !important;
+      height: 70px !important;
+    }
+  }
+
+  .perfil-info .info-item {
+    font-size: 0.85rem !important;
+  }
+}
+
+/* =========================================
+   DISPOSITIVOS MUY PEQUEÑOS
+========================================= */
+
+@media screen and (max-width: 360px) {
+
+  .header .title h1 {
+    font-size: 1.1rem !important;
+  }
+
+  .perfil-card {
+    padding: 1rem 0.8rem !important;
+  }
+}
+
+/* =========================================
+   SOPORTE NOTCH IPHONE
+========================================= */
+
+@supports(padding: max(0px)) {
+  .upSection {
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+}

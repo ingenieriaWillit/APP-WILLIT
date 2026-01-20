@@ -11,10 +11,15 @@ import { getSocket } from "../../../../../socket";
 const Top = () => {
     const location = useLocation();
 
-    const user = JSON.parse(localStorage.getItem("user"));
-    const empresaUser = user?.Empresa;
-    const esInterno = user?.Rol_Usuario === "Interno";
-    const idUsuario = user?.ID_Usuario;
+    const storedUser = localStorage.getItem("user");
+    const user = storedUser ? JSON.parse(storedUser) : null;
+
+    const empresaUser = user?.empresa;
+    const esInterno = user?.rol_usuario === "Interno";
+    const idUsuario = user?.id_usuario;
+
+    console.log("🔍 Usuario en Top:", user);
+    console.log("🔍 ID Usuario en Top:", idUsuario);
 
     const [hayNueva, setHayNueva] = useState(false);
     const [ordenes, setOrdenes] = useState([]);
@@ -23,11 +28,14 @@ const Top = () => {
 
     const KEY_INTERNO = "notiInternoVistas";
 
-    // ============================
-    // 🔍 VERIFICAR NO LEÍDAS
-    // ============================
+    // VERIFICAR NO LEÍDAS
     const verificarNoLeidas = async () => {
         try {
+            if (!idUsuario) {
+                console.warn("⚠️ No hay idUsuario en Top.jsx, abortando verificación");
+                return;
+            }
+
             const res = await axios.get(`${import.meta.env.VITE_API_URL}/notificaciones/${idUsuario}`);
 
             const hayPendientes = res.data.some(n => n.Leida === 0);
@@ -38,16 +46,14 @@ const Top = () => {
         }
     };
 
-    // ============================
-    // 🟢 SOCKET TIEMPO REAL
-    // ============================
+    // SOCKET TIEMPO REAL
     useEffect(() => {
         verificarNoLeidas();
 
         const socket = getSocket();
 
         const handler = (data) => {
-            const empresaNotif = data.Empresa?.toLowerCase();
+            const empresaNotif = data.empresa?.toLowerCase();
             const empresaUserNorm = empresaUser?.toLowerCase();
 
             // Interno → recibe TODO
@@ -66,9 +72,7 @@ const Top = () => {
 
     }, [location.pathname]);
 
-    // ============================
-    // 🔕 APAGAR CAMPANA AL VER NOTIFICACIONES
-    // ============================
+    // APAGAR CAMPANA AL VER NOTIFICACIONES
     useEffect(() => {
         if (location.pathname.includes("/dashboard/noti")) {
             localStorage.setItem(KEY_INTERNO, "true");
@@ -81,9 +85,7 @@ const Top = () => {
         setHayNueva(false);
     };
 
-    // ============================
-    // 📌 CARGAR ÓRDENES
-    // ============================
+    // CARGAR ÓRDENES
     useEffect(() => {
         cargarOrdenes();
     }, []);

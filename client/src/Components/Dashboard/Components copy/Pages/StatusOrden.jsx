@@ -22,13 +22,25 @@ import {
   FaCheckCircle
 } from "react-icons/fa";
 
-// ================================
 // DATOS DEL USUARIO
-// ================================
-const userLocal = JSON.parse(localStorage.getItem("user"));
-const empresaUserNorm = userLocal?.Empresa?.trim().toLowerCase() || "";
-const idUsuario = userLocal?.ID_Usuario;
-const rolUsuario = userLocal?.Rol_Usuario || "Cliente";
+const userLocal = JSON.parse(localStorage.getItem("user") || "{}");
+// Soportar ambos formatos: nuevo y antiguo
+const idUsuario =
+  userLocal?.id_usuario ||
+  userLocal?.ID_Usuario ||
+  null;
+
+const empresaUserNorm = (
+  userLocal?.empresa ||
+  userLocal?.Empresa ||
+  ""
+).trim().toLowerCase();
+
+const rolUsuario =
+  userLocal?.rol_usuario ||
+  userLocal?.Rol_Usuario ||
+  "Cliente";
+
 const esInterno = rolUsuario === "Interno";
 
 const timelineEtapas = [
@@ -51,6 +63,9 @@ const estatusToMaxIndex = {
 };
 
 export default function StatusOrden() {
+  console.log("USER LOCAL RAW:", userLocal);
+  console.log("ID USUARIO DETECTADO:", idUsuario);
+
   const [folio, setFolio] = useState("");
   const [orden, setOrden] = useState(null);
   const [notas, setNotas] = useState([]);
@@ -62,18 +77,14 @@ export default function StatusOrden() {
   const location = useLocation();
   const KEY = "notiClienteVistas";
 
-  // ==========================================================
   // Cargar estado inicial de notificación
-  // ==========================================================
   useEffect(() => {
     if (localStorage.getItem(KEY) === "true") {
       setHayNueva(false);
     }
   }, []);
 
-  // ================================
   // BUSCAR ORDEN
-  // ================================
   const buscar = async () => {
     if (!folio.trim()) return;
 
@@ -95,13 +106,13 @@ export default function StatusOrden() {
         axios.get(`${import.meta.env.VITE_API_URL}/progreso/${folio}`)
       ]);
 
-      if (!resOrden.data || !resOrden.data.Empresa) {
+      if (!resOrden.data || !resOrden.data.empresa) {
         setErrorMsg("❌ Esta orden no existe o no pertenece a tu empresa.");
         setLoading(false);
         return;
       }
 
-      const empresaOrden = resOrden.data.Empresa.trim().toLowerCase();
+      const empresaOrden = resOrden.data.empresa.trim().toLowerCase();
 
       if (empresaOrden !== empresaUserNorm) {
         setErrorMsg("❌ No tienes permiso para ver esta orden.");
@@ -128,24 +139,29 @@ export default function StatusOrden() {
     ? Math.max(
         0,
         ...notas.map(n =>
-          timelineEtapas.findIndex(et => et.id === n.Etapa)
+          timelineEtapas.findIndex(et => et.id === n.etapa)
         )
       )
-    : (estatusToMaxIndex[orden?.Estatus] ?? 0);
+    : (estatusToMaxIndex[orden?.estatus] ?? 0);
 
   const notasPorEtapa = notas.reduce((acc, n) => {
-    if (!acc[n.Etapa]) acc[n.Etapa] = [];
-    acc[n.Etapa].push(n);
+    if (!acc[n.etapa]) acc[n.etapa] = [];
+    acc[n.etapa].push(n);
     return acc;
   }, {});
 
   const verificarPendientes = async () => {
     try {
+      if (!idUsuario || isNaN(Number(idUsuario))) {
+        console.warn("No hay id válido");
+        return;
+      }
+
       const res = await axios.get(
         `${import.meta.env.VITE_API_URL}/notificaciones/${idUsuario}`
       );
 
-      const pendientes = res.data.some(n => n.Leida === 0);
+      const pendientes = res.data.some(n => n.leida === 0);
 
       setHayNueva(pendientes);
     } catch (err) {
@@ -154,8 +170,10 @@ export default function StatusOrden() {
   };
 
   useEffect(() => {
-    if (!esInterno) verificarPendientes();
-  }, []);
+    if (!esInterno && idUsuario) {
+      verificarPendientes();
+    }
+  }, [idUsuario]);
 
   // SOCKET TIEMPO REAL
   useEffect(() => {
@@ -167,7 +185,7 @@ export default function StatusOrden() {
     socket.emit("join_empresa", empresaUserNorm);
 
     const handler = notif => {
-      const empresaNotif = notif.Empresa?.trim().toLowerCase();
+      const empresaNotif = notif.empresa?.trim().toLowerCase();
       if (empresaNotif !== empresaUserNorm) return;
 
       localStorage.setItem(KEY, "false");
@@ -259,19 +277,19 @@ export default function StatusOrden() {
                   {index === 0 ? (
                     <div className=" nota ">
                       <h4>Sistema</h4>
-                      <p className="fecha">{orden.Fecha}</p>
+                      <p className="fecha">{orden.fecha}</p>
                       <p className="descripcion">
-                        Orden registrada para {orden.Empresa}.
+                        Orden registrada para {orden.empresa}.
                       </p>
                     </div>
                   ) : notasEtapa.length === 0 ? (
                     <p className="empty">Sin notas en esta etapa.</p>
                   ) : (
                     notasEtapa.map(n => (
-                      <div key={n.ID} className="nota">
-                        <h4>{n.Usuario}</h4>
-                        <p className="fecha">{n.Fecha}</p>
-                        <p className="descripcion">{n.Descripcion}</p>
+                      <div key={n.id} className="nota">
+                        <h4>{n.usuario}</h4>
+                        <p className="fecha">{n.fecha}</p>
+                        <p className="descripcion">{n.descripcion}</p>
                       </div>
                     ))
                   )}
@@ -292,7 +310,7 @@ export default function StatusOrden() {
                 <label>Folio OS</label>
                   <div className="input">
                     <FaFileInvoice />
-                    <input value={orden.Folio_Orden} readOnly />
+                    <input value={orden.folio_orden} readOnly />
                   </div>
               </div>
         
@@ -300,7 +318,7 @@ export default function StatusOrden() {
                 <label>Folio PO</label>
                 <div className="input">
                   <FaFileInvoice />
-                              <input value={orden.Folio_PO || ""} readOnly />
+                              <input value={orden.folio_po || ""} readOnly />
                             </div>
                           </div>
         
@@ -308,7 +326,7 @@ export default function StatusOrden() {
                             <label>Folio Cot</label>
                             <div className="input">
                               <FaClipboardList />
-                              <input value={orden.Folio_Cot} readOnly />
+                              <input value={orden.folio_cot} readOnly />
                             </div>
                           </div>
         
@@ -316,7 +334,7 @@ export default function StatusOrden() {
                             <label>Empresa</label>
                             <div className="input">
                               <FaBuilding />
-                              <input value={orden.Empresa} readOnly />
+                              <input value={orden.empresa} readOnly />
                             </div>
                           </div>
         
@@ -324,7 +342,7 @@ export default function StatusOrden() {
                             <label>Descripción</label>
                             <div className="input textarea">
                               <FaRegEdit />
-                              <textarea value={orden.Descripcion} readOnly />
+                              <textarea value={orden.descripcion} readOnly />
                             </div>
                           </div>
         
@@ -332,7 +350,7 @@ export default function StatusOrden() {
                             <label>Fecha</label>
                             <div className="input">
                               <FaRegCalendarAlt />
-                              <input value={orden.Fecha} readOnly />
+                              <input value={orden.fecha} readOnly />
                             </div>
                           </div>
         

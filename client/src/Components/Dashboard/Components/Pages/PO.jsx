@@ -49,8 +49,11 @@ const [statusClass, setStatusClass] = useState("");
   const KEY = "notiInternoVistas";
 
   // Usuario interno
-  const user = JSON.parse(localStorage.getItem("user"));
-  const idUsuario = user?.ID_Usuario;
+  const storedUser = localStorage.getItem("user");
+  const user = storedUser ? JSON.parse(storedUser) : null;
+  const idUsuario = user?.id_usuario;
+  console.log("🔍 Usuario en PO:", user);
+  console.log("🔍 idUsuario en PO:", idUsuario);
 
   const menuRef = useRef(null);
 
@@ -118,8 +121,8 @@ const [statusClass, setStatusClass] = useState("");
   const ordenesFiltradas = ordenes.filter((orden) => {
      if (!orden) return false;
 
-    const folio = orden.Folio_Orden?.toLowerCase() || "";
-    const empresa = orden.Empresa?.toLowerCase() || "";
+    const folio = orden.folio_orden?.toLowerCase() || "";
+    const empresa = orden.empresa?.toLowerCase() || "";
     const q = busqueda.toLowerCase().trim();;
 
     const coincideTexto =
@@ -127,8 +130,8 @@ const [statusClass, setStatusClass] = useState("");
 
     // FECHA (RANGO)
     let coincideFecha = true;
-    if (orden.Fecha) {
-      const fechaOrden = orden.Fecha.split("T")[0];
+    if (orden.fecha) {
+      const fechaOrden = orden.fecha.split("T")[0];
 
       if (fechaDesde && fechaOrden < fechaDesde) coincideFecha = false;
       if (fechaHasta && fechaOrden > fechaHasta) coincideFecha = false;
@@ -265,13 +268,13 @@ const [statusClass, setStatusClass] = useState("");
       const os = res.data;
 
       setOrdenSeleccionada(os);
-      setFolioOS(os.Folio_Orden);
-      setFolioPO(os.Folio_PO || "");
-      setFolioCot(os.Folio_Cot || "");
-      setEmpresa(os.Empresa || "");
-      setDescripcion(os.Descripcion || "");
+      setFolioOS(os.folio_orden);
+      setFolioPO(os.folio_po || "");
+      setFolioCot(os.folio_cot || "");
+      setEmpresa(os.empresa || "");
+      setDescripcion(os.descripcion || "");
 
-      const fechaBD = os.Fecha || "";
+      const fechaBD = os.fecha || "";
       const fechaLimpia = fechaBD.includes("T") ? fechaBD.split("T")[0] : fechaBD;
       setFecha(fechaLimpia || fechaActual());
 
@@ -318,7 +321,7 @@ const [statusClass, setStatusClass] = useState("");
         mostrarMensaje("Orden creada correctamente");
       } else {
         await axios.put(
-          `${import.meta.env.VITE_API_URL}/po/${ordenSeleccionada.Folio_Orden}`,
+          `${import.meta.env.VITE_API_URL}/po/${ordenSeleccionada.folio_orden}`,
           formData
         );
         mostrarMensaje("Orden actualizada correctamente");
@@ -575,12 +578,12 @@ const [statusClass, setStatusClass] = useState("");
                   </thead>
                   <tbody>
                     {previewData.map((o) => (
-                      <tr key={o.Folio_Orden}>
-                        <td>{o.Folio_Orden}</td>
-                        <td>{o.Empresa}</td>
-                        <td>{o.Descripcion}</td>
-                        <td>{o.Fecha}</td>
-                        <td>{o.Estatus}</td>
+                      <tr key={o.folio_orden}>
+                        <td>{o.folio_orden}</td>
+                        <td>{o.empresa}</td>
+                        <td>{o.descripcion}</td>
+                        <td>{o.fecha}</td>
+                        <td>{o.estatus}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -594,30 +597,30 @@ const [statusClass, setStatusClass] = useState("");
       {/* TARJETAS */}
       <div className="cards-container">
         {ordenesFiltradas.map((orden) => (
-          <div className="order-card" key={orden.Folio_Orden}>
+          <div className="order-card" key={orden.folio_orden}>
             <div className="order-header">
-              <h3>{orden.Folio_Orden}</h3>
+              <h3>{orden.folio_orden}</h3>
               <FaRegFileAlt className="card-icon" />
             </div>
 
-            <p className="order-desc">{orden.Descripcion}</p>
+            <p className="order-desc">{orden.descripcion}</p>
             <p className="order-empresa">
-              <FaBuilding /> {orden.Empresa}
+              <FaBuilding /> {orden.empresa}
             </p>
 
             <div className="order-footer">
               <span className="order-date">
-                <FaRegCalendarAlt /> {orden.Fecha?.split("T")[0]}
+                <FaRegCalendarAlt /> {orden.fecha?.split("T")[0]}
               </span>
 
               <div className="card-actions">
                 <FaEdit
                   className="edit-icon"
-                  onClick={() => abrirEditar(orden.Folio_Orden)}
+                  onClick={() => abrirEditar(orden.folio_orden)}
                 />
                 <FaTrash
                   className="delete-icon"
-                  onClick={() => eliminarOrden(orden.Folio_Orden)}
+                  onClick={() => eliminarOrden(orden.folio_orden)}
                 />
               </div>
             </div>

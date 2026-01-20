@@ -15,7 +15,7 @@ const Listing = () => {
     try {
       const res = await axios.get(`${import.meta.env.VITE_API_URL}/po`);
       const ordenadas = res.data.sort(
-        (a, b) => new Date(b.Fecha) - new Date(a.Fecha)
+        (a, b) => new Date(b.fecha) - new Date(a.fecha)
       );
       setUltimasOrdenes(ordenadas.slice(0, 4));
     } catch (err) {
@@ -39,9 +39,9 @@ const Listing = () => {
         ) : (
           ultimasOrdenes.map((orden) => (
             <div
-              key={orden.Folio_Orden}
+              key={orden.folio_orden}
               className={`cardUI ${
-                orden.Estatus ? orden.Estatus.toLowerCase() : ""
+                orden.estatus ? orden.estatus.toLowerCase() : ""
               }`}
             >
               <div className="cardIcon">
@@ -49,23 +49,23 @@ const Listing = () => {
               </div>
 
               <div className="cardHeader">
-                <h3 className="folio">{orden.Folio_Orden}</h3>
+                <h3 className="folio">{orden.folio_orden}</h3>
               </div>
 
               <div className="cardContent">
                 <div className="cardRow">
                   <span className="label">Fecha</span>
-                  <span className="value">{orden.Fecha}</span>
+                  <span className="value">{orden.fecha}</span>
                 </div>
 
                 <div className="cardRow">
                   <span className="label">Estatus</span>
-                  <span className="value">{orden.Estatus}</span>
+                  <span className="value">{orden.estatus}</span>
                 </div>
 
                 <div className="cardRow">
                   <span className="label">Empresa</span>
-                  <span className="value">{orden.Empresa}</span>
+                  <span className="value">{orden.empresa}</span>
                 </div>
               </div>
             </div>

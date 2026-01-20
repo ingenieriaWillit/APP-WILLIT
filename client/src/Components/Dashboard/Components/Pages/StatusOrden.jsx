@@ -43,18 +43,15 @@ const estatusToMaxIndex = {
 
 export default function StatusOrden() {
   const usuario = JSON.parse(localStorage.getItem("user"));
-  const idUsuario = usuario?.ID_Usuario;
-
+  const idUsuario = usuario?.id_usuario;
   const [folio, setFolio] = useState("");
   const [orden, setOrden] = useState(null);
   const [notas, setNotas] = useState([]);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [showModal, setShowModal] = useState(false);
-
   const [hayNueva, setHayNueva] = useState(false);
   const KEY_INTERNO = "notiInternoVistas";
-
   const location = useLocation();
 
   //  CARGAR ESTADO LOCAL
@@ -70,7 +67,7 @@ export default function StatusOrden() {
       const res = await axios.get(
         `${import.meta.env.VITE_API_URL}/notificaciones/${idUsuario}`
       );
-      setHayNueva(res.data.some((n) => n.Leida === 0));
+      setHayNueva(res.data.some((n) => n.leida === 0));
     } catch (err) {
       console.error("Error verificando notificaciones:", err);
     }
@@ -141,32 +138,32 @@ export default function StatusOrden() {
   // 🔥 Determinar último paso REAL basado en las notas recibidas
   const ultimoPasoConNota = Math.max(
     0,
-    ...notas.map(n => timelineEtapas.findIndex(et => et.id === n.Etapa))
+    ...notas.map(n => timelineEtapas.findIndex(et => et.id === n.etapa))
   );
 
   // 🔥 Si hay notas → avanzar solo hasta donde haya nota
   // Si no hay notas → usar estatus general como respaldo
   const maxIndex = notas.length > 0
     ? ultimoPasoConNota
-    : (estatusToMaxIndex[orden?.Estatus] ?? 0);
+    : (estatusToMaxIndex[orden?.estatus] ?? 0);
 
   const notasPorEtapa = notas.reduce((acc, n) => {
-    if (!acc[n.Etapa]) acc[n.Etapa] = [];
-    acc[n.Etapa].push(n);
+    if (!acc[n.etapa]) acc[n.etapa] = [];
+    acc[n.etapa].push(n);
     return acc;
   }, {});
 
 //  CALCULAR DÍAS ABIERTA
 const calcularDiasAbierta = () => {
-  if (!orden?.Fecha) return null;
+  if (!orden?.fecha) return null;
 
-  const fechaInicio = new Date(orden.Fecha);
+  const fechaInicio = new Date(orden.fecha);
 
   // buscar nota "Entregado"
-  const notaEntregado = notas.find(n => n.Etapa === "finalizado");
+  const notaEntregado = notas.find(n => n.etapa === "finalizado");
 
   const fechaFin = notaEntregado
-    ? new Date(notaEntregado.Fecha)
+    ? new Date(notaEntregado.fecha)
     : new Date(); // hoy si sigue abierta
 
   const diffMs = fechaFin - fechaInicio;
@@ -208,7 +205,7 @@ const diasAbierta = calcularDiasAbierta();
 
       {orden && (
         <div className="orden-duracion">
-          {orden.Estatus === "Entregado" ? (
+          {orden.estatus === "Entregado" ? (
             <span className="cerrada">
               Cerrada en <strong>{diasAbierta}</strong> días
             </span>
@@ -250,19 +247,19 @@ const diasAbierta = calcularDiasAbierta();
                     {index === 0 ? (
                       <div className="nota">
                         <h4>Sistema</h4>
-                        <p className="fecha">{orden.Fecha}</p>
+                        <p className="fecha">{orden.fecha}</p>
                         <p className="descripcion">
-                          Orden registrada para {orden.Empresa}.
+                          Orden registrada para {orden.empresa}.
                         </p>
                       </div>
                     ) : notasEtapa.length === 0 ? (
                       <p className="empty">Sin notas en esta etapa.</p>
                     ) : (
                       notasEtapa.map((n) => (
-                        <div key={n.ID} className="nota">
+                        <div key={n.id} className="nota">
                           <h4>{n.Usuario}</h4>
-                          <p className="fecha">{n.Fecha}</p>
-                          <p className="descripcion">{n.Descripcion}</p>
+                          <p className="fecha">{n.fecha}</p>
+                          <p className="descripcion">{n.descripcion}</p>
                         </div>
                       ))
                     )}
@@ -289,7 +286,7 @@ const diasAbierta = calcularDiasAbierta();
                     <label>Folio OS</label>
                     <div className="input">
                       <FaFileInvoice />
-                      <input value={orden.Folio_Orden} readOnly />
+                      <input value={orden.folio_orden} readOnly />
                     </div>
                   </div>
 
@@ -297,7 +294,7 @@ const diasAbierta = calcularDiasAbierta();
                     <label>Folio PO</label>
                     <div className="input">
                       <FaFileInvoice />
-                      <input value={orden.Folio_PO || ""} readOnly />
+                      <input value={orden.folio_po || ""} readOnly />
                     </div>
                   </div>
 
@@ -305,7 +302,7 @@ const diasAbierta = calcularDiasAbierta();
                     <label>Folio Cot</label>
                     <div className="input">
                       <FaClipboardList />
-                      <input value={orden.Folio_Cot} readOnly />
+                      <input value={orden.folio_cot} readOnly />
                     </div>
                   </div>
 
@@ -313,7 +310,7 @@ const diasAbierta = calcularDiasAbierta();
                     <label>Empresa</label>
                     <div className="input">
                       <FaBuilding />
-                      <input value={orden.Empresa} readOnly />
+                      <input value={orden.empresa} readOnly />
                     </div>
                   </div>
 
@@ -321,7 +318,7 @@ const diasAbierta = calcularDiasAbierta();
                     <label>Descripción</label>
                     <div className="input textarea">
                       <FaRegEdit />
-                      <textarea value={orden.Descripcion} readOnly />
+                      <textarea value={orden.descripcion} readOnly />
                     </div>
                   </div>
 
@@ -329,7 +326,7 @@ const diasAbierta = calcularDiasAbierta();
                     <label>Fecha</label>
                     <div className="input">
                       <FaRegCalendarAlt />
-                      <input value={orden.Fecha} readOnly />
+                      <input value={orden.fecha} readOnly />
                     </div>
                   </div>
 
