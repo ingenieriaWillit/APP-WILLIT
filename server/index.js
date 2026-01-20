@@ -1,29 +1,45 @@
-//dependencias
+'use strict';
+
+// ===============================
+// DEPENDENCIAS
+// ===============================
 require("dotenv").config();
 console.log("📧 MAIL_USER:", process.env.MAIL_USER);
 console.log("📧 MAIL_PASS existe:", !!process.env.MAIL_PASS);
+console.log("🗄️ DATABASE_URL existe:", !!process.env.DATABASE_URL);
 
-const express = require('express')
-const app = express()
-const http = require("http").createServer(app);
-const io = require("socket.io")(http, {
-    cors: { origin: "*" }
-});
-const mysql = require('mysql2')
-const cors = require('cors')
-const bcrypt = require('bcrypt') // encriptar contraseña
-const nodemailer = require('nodemailer') //enviar correos
+const express = require('express');
+const httpServer = require("http");
+const { Server } = require("socket.io");
+const { Pool } = require('pg');
+const bcrypt = require('bcrypt');
+const nodemailer = require('nodemailer');
 const multer = require("multer");
 const path = require("path");
 const PDFDocument = require("pdfkit");
 const fs = require("fs");
 const { v4: uuidv4 } = require("uuid");
 
+// ===============================
+// APP + HTTP + SOCKET
+// ===============================
+const app = express();
 app.use(express.json());
 
+const http = httpServer.createServer(app);
+const io = new Server(http, {
+  cors: { origin: "*" }
+});
+
+io.on("connection", (socket) => {
+  console.log("🟢 Usuario conectado:", socket.id);
+});
+
+// ===============================
+// API ROUTER + CORS
+// ===============================
 const api = express.Router();
 
-// CORS APLICADO SOLO A LA API
 api.use(require("cors")({
   origin: "*",
   methods: ["GET", "POST", "PUT", "DELETE"],
@@ -31,66 +47,57 @@ api.use(require("cors")({
 }));
 
 api.use((req, res, next) => {
-  if (req.method === "OPTIONS") {
-    res.sendStatus(200);
-  } else {
-    next();
-  }
+  if (req.method === "OPTIONS") return res.sendStatus(200);
+  next();
 });
 
 app.use("/api", api);
 
-// servir archivos subidos
-app.use(
-  "/uploads",
-  express.static(path.join(__dirname, "uploads"))
-);
+// ===============================
+// SERVIR UPLOADS
+// ===============================
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
-// servidor con socket.io
+// ===============================
+// SERVER
+// ===============================
 const PORT = process.env.PORT || 3002;
+http.listen(PORT, () => console.log("✅ Servidor corriendo en puerto", PORT));
 
-http.listen(PORT, () => {
-  console.log("Servidor corriendo en puerto", PORT);
+// ===============================
+// POSTGRES / NEON POOL
+// ===============================
+const db = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: { rejectUnauthorized: false },
 });
 
-//crear conexion BD MySql
-const db = mysql.createPool({
-  host: process.env.DB_HOST,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASS,
-  database: process.env.DB_NAME,
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0,
-  charset: "utf8mb4"
-});
+// Test de conexión
+(async () => {
+  try {
+    const r = await db.query("SELECT NOW() as now");
+    console.log("✅ PostgreSQL NEON conectado:", r.rows[0].now);
+  } catch (err) {
+    console.error("❌ Error conectando a PostgreSQL:", err);
+  }
+})();
 
-// 🔎 Test de conexión
-db.getConnection((err, conn) => {
-  if (err) {
-    console.error("❌ Error conectando a MySQL:", err);
-  } else {
-    console.log("✅ MySQL conectado correctamente");
-    conn.release();
+// ===============================
+// NODEMAILER
+// ===============================
+const transporter = nodemailer.createTransport({
+  service: 'gmail',
+  auth: {
+    user: process.env.MAIL_USER,
+    pass: process.env.MAIL_PASS
   }
 });
 
-//configuarcion para enviar correos
-const transporter = nodemailer.createTransport({
-    service: 'gmail',
-    auth: {
-      user: process.env.MAIL_USER,
-      pass: process.env.MAIL_PASS
-    }
-})
-
 // ===============================
-// MULTER – SOPORTE REAL DE IMÁGENES
+// MULTER – IMÁGENES
 // ===============================
 const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, "uploads/");
-  },
+  destination: (req, file, cb) => cb(null, "uploads/"),
   filename: (req, file, cb) => {
     const uniqueName = `${uuidv4()}${path.extname(file.originalname)}`;
     cb(null, uniqueName);
@@ -98,57 +105,38 @@ const storage = multer.diskStorage({
 });
 
 const fileFilter = (req, file, cb) => {
-  const allowedTypes = [
-    "image/png",
-    "image/jpeg",
-    "image/jpg",
-    "image/webp"
-  ];
-
-  if (allowedTypes.includes(file.mimetype)) {
-    cb(null, true);
-  } else {
-    cb(
-      new Error("Formato no permitido. Solo PNG, JPG, JPEG, WEBP"),
-      false
-    );
-  }
+  const allowedTypes = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
+  if (allowedTypes.includes(file.mimetype)) cb(null, true);
+  else cb(new Error("Formato no permitido. Solo PNG, JPG, JPEG, WEBP"), false);
 };
 
 const upload = multer({
   storage,
   fileFilter,
-  limits: {
-    files: 10,
-    fileSize: 10 * 1024 * 1024 // 10 MB
-  }
+  limits: { files: 10, fileSize: 10 * 1024 * 1024 }
 });
 
 // ===============================
-// SERVIR ARCHIVOS SUBIDOS
+// HELPERS
 // ===============================
-app.use(
-  "/uploads",
-  express.static(path.join(__dirname, "uploads"))
-);
-
-// SOCKET.IO  checar para no usuario al iniciar sesion
-io.on("connection", (socket) => {
-  console.log("🟢 Usuario conectado:", socket.id);
-});
-
-//CONTRASEÑA ALEATORIA
 function generarPassword(longitud = 10) {
-    const caracteres = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-    let password = '';
-    for (let i = 0; i < longitud; i++) {
-        password += caracteres.charAt(Math.floor(Math.random() * caracteres.length));
-    }
-    return password;
+  const caracteres = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  let password = '';
+  for (let i = 0; i < longitud; i++) {
+    password += caracteres.charAt(Math.floor(Math.random() * caracteres.length));
+  }
+  return password;
 }
 
-//FUNCION PARA CREAR NITIFICACIONES, ENVIAR Y EMITIR EMAIL
-function crearNotificacionYEnviarCorreos(
+function nowMysqlLike() {
+  // Para logs / mails
+  return new Date().toISOString().slice(0, 16).replace("T", " ");
+}
+
+// ===============================
+// NOTIFICACIONES + EMAIL + SOCKET (POSTGRES)
+// ===============================
+async function crearNotificacionYEnviarCorreos(
   tipo,
   mensajeBase,
   folio,
@@ -157,481 +145,411 @@ function crearNotificacionYEnviarCorreos(
   fotos = [],
   idProgreso = null
 ) {
-
-  const obtenerAutor = (cb) => {
-    if (!idUsuarioAutor) return cb(null, null);
-
-    const sql = `SELECT Nombre, Correo FROM usuario WHERE ID_Usuario = ?`;
-    db.query(sql, [idUsuarioAutor], (err, rows) => {
-      if (err) {
-        console.error("Error obteniendo autor:", err);
-        return cb(null, null);
-      }
-      if (!rows.length) return cb(null, null);
-      cb(null, rows[0]);
-    });
-  };
-
-  obtenerAutor((err, autor) => {
-    const nombreAutor = autor?.Nombre || null;
-    const correoAutor = autor?.Correo || null;
-
-    // Mensaje que se guardará en la notificación
-    const mensajeFinal = nombreAutor
-    ? `Nota registrada por ${nombreAutor}.\nDetalle: ${mensajeBase}`
-    : mensajeBase;
-
-    // Guardar en BD
-    db.query(
-      `INSERT INTO notificaciones 
-      (Folio, Tipo, Mensaje, Empresa, ID_Progreso)
-      VALUES (?, ?, ?, ?, ?)`,
-      [folio, tipo, mensajeFinal, empresa, idProgreso],
-      (err) => {
-        if (err) {
-          console.error("❌ Error guardando notificación:", err);
-        } else {
-          console.log("✅ Notificación creada con ID_Progreso:", idProgreso);
-        }
-      }
-    );
-
-    /// Emitir solo a la empresa correspondiente
-    // Emitir notificación a TODOS los usuarios internos en tiempo real
-    io.emit("nueva_notificacion", {
-      Folio: folio,
-      Tipo: tipo,
-      Mensaje: mensajeFinal,
-      Empresa: empresa,
-      Fecha: new Date().toISOString().slice(0, 16).replace("T", " "),
-      ID_Progreso: idProgreso 
-    });
-
-    // Obtener correos internos
-    db.query(
-      `SELECT Correo FROM usuario WHERE Rol_Usuario='Interno' AND Estado='Activo'`,
-      (errInt, internos) => {
-        if (errInt) return;
-
-        // Obtener correos clientes
-        db.query(
-          `SELECT Correo FROM usuario WHERE LOWER(Empresa)=LOWER(?) 
-           AND Rol_Usuario='Cliente' AND Estado='Activo'`,
-          [empresa],
-          (errCli, clientes) => {
-            if (errCli) return;
-
-            let correos = [
-              ...internos.map((u) => u.Correo),
-              ...clientes.map((u) => u.Correo),
-            ];
-
-            if (correoAutor) correos.push(correoAutor);
-
-            correos = [...new Set(correos)];
-
-            if (correos.length === 0) return;
-
-            // EMAIL FORMAL COMPATIBLE CON GMAIL
-            const cidBase = Date.now();
-            console.log("📧 Fotos a enviar por correo:", fotos);
-            const mailOptions = {
-              from: `"WILL IT SOLUTIONS" <${process.env.MAIL_USER}>`,
-              to: correos,
-              subject: `Notificación del sistema – Folio ${folio}`,
-              html: `
-              <!DOCTYPE html>
-              <html>
-                <body style="font-family: Arial; padding: 20px; color: #333;">
-                  <h2 style="color: hsl(219, 57%, 51%);">Notificación del Sistema</h2>
-
-                  <p>Se ha registrado una nueva actualización en la orden de servicio:</p>
-
-                  <div style="
-                    background: #f4f4f4;
-                    padding: 15px;
-                    border-left: 4px solid hsl(219, 61%, 65%);
-                    margin: 15px 0;
-                    border-radius: 6px;
-                  ">
-                    <p><strong>Registrado por:</strong> ${nombreAutor || "Sistema"}</p>
-                    <p><strong>Nota:</strong> ${mensajeBase}</p>
-                    <p><strong>Folio:</strong> ${folio}</p>
-                    <p><strong>Fecha:</strong> ${new Date().toLocaleString()}</p>
-
-                    ${fotos.length > 0 ? `
-                    <p><strong>Evidencia:</strong></p>
-                    <div>
-                      ${fotos.map((_, i) => `
-                        <img
-                          src="cid:img-${cidBase}-${i}"
-                          style="
-                            width:120px;
-                            margin:6px;
-                            border-radius:6px;
-                            display:inline-block;
-                            border:1px solid #ddd;
-                          "
-                        />
-                      `).join("")}
-                    </div>
-                    ` : ""}
-                  </div>
-
-                  <p>
-                    Si necesita más información, estamos a su disposición.<br/>
-                    <strong>Will iT Solutions</strong>
-                  </p>
-                </body>
-              </html>`,
-              attachments: fotos.map((f, i) => ({
-                filename: f,
-                path: path.join(__dirname, "uploads", f),
-                cid: `img-${cidBase}-${i}`
-              }))
-            };
-
-            console.log("📧 Enviando correo a:", correos);
-
-            transporter.sendMail(mailOptions)
-              .then(() => console.log("Correo enviado"))
-              .catch((err) => console.error("Error enviando correo:", err));
-          }
-        );
-      }
-    );
-  });
-}
-
-//crear un route al servidor para registrar usuarios
-api.post('/register', (req, res)=>{
-    //variables del form
-    const setNombre = req.body.Nombre?.trim();
-    const setEmail = req.body.Email?.trim().toLowerCase();;
-    const setTelefono = req.body.Telefono?.trim();
-    const setEmpresa = req.body.Empresa?.trim();
-    console.log("Registrar usuario:", setEmail);
-
-    //ver si llegan los datos
-    console.log("🧩 Datos recibidos en /register:", req.body);
-    console.log("→ Nombre:", setNombre);
-    console.log("→ Email:", setEmail);
-    console.log("→ Telefono:", setTelefono);
-    console.log("→ Empresa:", setEmpresa);
-
-    // --- Validar campos vacíos ---
-    if (!setNombre || !setEmail|| !setTelefono || !setEmpresa) {
-        return res.status(400).send({ message: 'Campos obligatorios' });
+  try {
+    // 1) Autor (opcional)
+    let autor = null;
+    if (idUsuarioAutor) {
+      const rAutor = await db.query(
+        `SELECT nombre, correo FROM usuario WHERE id_usuario = $1`,
+        [idUsuarioAutor]
+      );
+      autor = rAutor.rows[0] || null;
     }
 
-    //GENERAR CONTRASEÑA
+    const nombreAutor = autor?.nombre || null;
+    const correoAutor = autor?.correo || null;
+
+    const mensajeFinal = nombreAutor
+      ? `Nota registrada por ${nombreAutor}.\nDetalle: ${mensajeBase}`
+      : mensajeBase;
+
+    // 2) Guardar notificación
+    await db.query(
+      `INSERT INTO notificaciones (folio, tipo, mensaje, empresa, id_progreso)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [folio, tipo, mensajeFinal, empresa, idProgreso]
+    );
+
+    // 3) Socket (a todos, como lo tenías)
+    io.emit("nueva_notificacion", {
+      folio,
+      tipo,
+      mensaje: mensajeFinal,
+      empresa,
+      fecha: nowMysqlLike(),
+      id_progreso: idProgreso
+    });
+
+    // 4) Correos internos
+    const rInternos = await db.query(
+      `SELECT correo FROM usuario
+       WHERE rol_usuario = 'Interno' AND estado = 'Activo'`
+    );
+
+    // 5) Correos clientes por empresa
+    const rClientes = await db.query(
+      `SELECT correo FROM usuario
+       WHERE lower(empresa) = lower($1)
+         AND rol_usuario = 'Cliente'
+         AND estado = 'Activo'`,
+      [empresa]
+    );
+
+    let correos = [
+      ...rInternos.rows.map(u => u.correo),
+      ...rClientes.rows.map(u => u.correo),
+    ];
+
+    if (correoAutor) correos.push(correoAutor);
+    correos = [...new Set(correos)].filter(Boolean);
+
+    if (correos.length === 0) return;
+
+    const cidBase = Date.now();
+    console.log("📧 Fotos a enviar por correo:", fotos);
+
+    const mailOptions = {
+      from: `"WILL IT SOLUTIONS" <${process.env.MAIL_USER}>`,
+      to: correos,
+      subject: `Notificación del sistema – Folio ${folio}`,
+      html: `
+        <!DOCTYPE html>
+        <html>
+          <body style="font-family: Arial; padding: 20px; color: #333;">
+            <h2 style="color: hsl(219, 57%, 51%);">Notificación del Sistema</h2>
+
+            <p>Se ha registrado una nueva actualización en la orden de servicio:</p>
+
+            <div style="
+              background: #f4f4f4;
+              padding: 15px;
+              border-left: 4px solid hsl(219, 61%, 65%);
+              margin: 15px 0;
+              border-radius: 6px;
+            ">
+              <p><strong>Registrado por:</strong> ${nombreAutor || "Sistema"}</p>
+              <p><strong>Nota:</strong> ${mensajeBase}</p>
+              <p><strong>Folio:</strong> ${folio}</p>
+              <p><strong>Fecha:</strong> ${new Date().toLocaleString()}</p>
+
+              ${fotos.length > 0 ? `
+                <p><strong>Evidencia:</strong></p>
+                <div>
+                  ${fotos.map((_, i) => `
+                    <img
+                      src="cid:img-${cidBase}-${i}"
+                      style="
+                        width:120px;
+                        margin:6px;
+                        border-radius:6px;
+                        display:inline-block;
+                        border:1px solid #ddd;
+                      "
+                    />
+                  `).join("")}
+                </div>
+              ` : ""}
+            </div>
+
+            <p>
+              Si necesita más información, estamos a su disposición.<br/>
+              <strong>Will iT Solutions</strong>
+            </p>
+          </body>
+        </html>
+      `,
+      attachments: fotos.map((f, i) => ({
+        filename: f,
+        path: path.join(__dirname, "uploads", f),
+        cid: `img-${cidBase}-${i}`
+      }))
+    };
+
+    console.log("📧 Enviando correo a:", correos);
+
+    await transporter.sendMail(mailOptions);
+    console.log("✅ Correo enviado");
+  } catch (err) {
+    console.error("❌ Error en crearNotificacionYEnviarCorreos:", err);
+  }
+}
+
+// ===============================
+// ROUTES
+// ===============================
+
+// Root
+api.get('/', (req, res) => res.send('Servidor funcionando correctamente'));
+
+// REGISTER
+api.post('/register', async (req, res) => {
+  try {
+    const setNombre = req.body.Nombre?.trim();
+    const setEmail = req.body.Email?.trim().toLowerCase();
+    const setTelefono = req.body.Telefono?.trim();
+    const setEmpresa = req.body.Empresa?.trim();
+
+    console.log("🧩 Datos recibidos en /register:", req.body);
+
+    if (!setNombre || !setEmail || !setTelefono || !setEmpresa) {
+      return res.status(400).send({ message: 'Campos obligatorios' });
+    }
+
     const randomPassword = generarPassword();
     console.log(`Contraseña generada: ${randomPassword}`);
 
-    // Asignar rol automáticamente según dominio del correo
     let setRol = 'Cliente';
-    if (setEmail.endsWith('@willit.mx')) {
-        setRol = 'Interno';
-    }
-    console.log("Rol asignado:", setRol);
+    if (setEmail.endsWith('@willit.mx')) setRol = 'Interno';
 
-    // valores por defecto
     const setEstado = 'Activo';
-    const saltRounds = 10; // nivel de seguridad
+    const saltRounds = 10;
 
-    //validar correo existente
-    const checkSQL = 'SELECT * FROM usuario WHERE Correo = ?'
-    db.query(checkSQL, [setEmail], (err, results) =>{
-        if(err){
-            console.log('Error al verificar correo existente: ', err)
-            return res.status(500).send({error: 'Error al verificar correo'})
-        }
-        if(results.length > 0){
-            return res.status(400).send({ message: 'El correo ya está registrado' })
-        }
+    // Validar correo
+    const check = await db.query(
+      `SELECT 1 FROM usuario WHERE correo = $1 LIMIT 1`,
+      [setEmail]
+    );
 
-        //encriptar contraseña antes de guardar
-        bcrypt.hash(randomPassword, saltRounds, (err, hashedPassword)=>{
-        if(err){
-            console.error('Error al encriptar contraseña:', err)
-            return res.status(500).send({ error: 'Error al encriptar la contraseña' })
-        }
-        
-        //SQL para insertar los usuarios a la tabla Usuario
-        const SQL = 'INSERT INTO usuario(Nombre, Correo, Contrasena, Telefono, Empresa, Rol_Usuario, Estado) VALUES (?, ?, ?, ?, ?, ?, ?)'
-        const Values = [setNombre, setEmail, hashedPassword, setTelefono, setEmpresa, setRol, setEstado]
+    if (check.rows.length > 0) {
+      return res.status(400).send({ message: 'El correo ya está registrado' });
+    }
 
-        db.query(SQL, Values, async (err, result) =>{
-            if (err){
-                console.error('Error al registrar usuario:', err)
-                return res.status(500).send({ message: "Error al registrar usuario" });
-            }
-            else{
-                 console.log(`✅ Usuario ${setNombre} registrado como ${setRol}`)
+    const hashedPassword = await bcrypt.hash(randomPassword, saltRounds);
 
-                 //correo bienvenida
-                 const mailOptions = {
-                    from: `"WILL IT SOLUTIONS" <${process.env.MAIL_USER}>`,
-                    to: setEmail,
-                    subject: `¡Bienvenido(a) a Will iT Solutions, ${setNombre}!`,
-                    html: `
-                        <h2>Hola ${setNombre},</h2>
-                        <p>¡Gracias por registrarte en <strong>Will iT Solutions</strong>!</p>
-                        <p>Tu registro fue exitoso y nos alegra tenerte con nosotros.</p>
-                        <p>A continuación te compartimos tus credenciales de acceso:</p>
-                        <div style="background-color:#f4f4f4; padding:10px; border-radius:8px; width:fit-content;">
-                                <p><b>Contraseña:</b> ${randomPassword}</p>
-                        </div>
-                        <p>Por seguridad, te recomendamos cambiar tu contraseña una vez inicies sesión.</p>
-                        <br>
-                            <p>Atentamente,<br><b>Equipo Will iT Solutions</b></p>`
-                 };
+    await db.query(
+      `INSERT INTO usuario (nombre, correo, contrasena, telefono, empresa, rol_usuario, estado)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [setNombre, setEmail, hashedPassword, setTelefono, setEmpresa, setRol, setEstado]
+    );
 
-                 transporter.sendMail(mailOptions)
-                    .then(() => {
-                        console.log(`Correo enviado a ${setEmail}`);
-                    })
-                    .catch((err) => {
-                        console.warn(`Error al enviar correo (no bloqueante): ${err.message}`);
-                    });
+    console.log(`✅ Usuario ${setNombre} registrado como ${setRol}`);
 
-                 return res.status(200).send({ message: 'Usuario agregado exitosamente', rol: setRol });
-            }
-        })
-    })
-    })
-})
+    // Correo bienvenida (no bloqueante)
+    transporter.sendMail({
+      from: `"WILL IT SOLUTIONS" <${process.env.MAIL_USER}>`,
+      to: setEmail,
+      subject: `¡Bienvenido(a) a Will iT Solutions, ${setNombre}!`,
+      html: `
+        <h2>Hola ${setNombre},</h2>
+        <p>¡Gracias por registrarte en <strong>Will iT Solutions</strong>!</p>
+        <p>Tu registro fue exitoso y nos alegra tenerte con nosotros.</p>
+        <p>A continuación te compartimos tus credenciales de acceso:</p>
+        <div style="background-color:#f4f4f4; padding:10px; border-radius:8px; width:fit-content;">
+          <p><b>Contraseña:</b> ${randomPassword}</p>
+        </div>
+        <p>Por seguridad, te recomendamos cambiar tu contraseña una vez inicies sesión.</p>
+        <br>
+        <p>Atentamente,<br><b>Equipo Will iT Solutions</b></p>
+      `
+    }).catch((e) => console.warn("⚠️ Error al enviar correo (no bloqueante):", e.message));
 
-api.get('/', (req, res) => {
-  res.send('Servidor funcionando correctamente');
+    return res.status(200).send({ message: 'Usuario agregado exitosamente', rol: setRol });
+  } catch (err) {
+    console.error("❌ Error /register:", err);
+    return res.status(500).send({ message: "Error al registrar usuario" });
+  }
 });
 
-//Iniciar sesion con los usuarios con un route
-api.post('/login', (req, res)=>{
-    //variables del form
-    const setLoginEmail = req.body.LoginEmail?.trim().toLowerCase();;
+// LOGIN
+api.post('/login', async (req, res) => {
+  try {
+    const setLoginEmail = req.body.LoginEmail?.trim().toLowerCase();
     const setLoginPassword = req.body.LoginPassword?.trim();
+
     console.log("Login intento:", setLoginEmail);
-    //validacion de campos
+
     if (!setLoginEmail || !setLoginPassword) {
-        return res.status(400).send({ message: 'Completa todos los campos' });
+      return res.status(400).send({ message: 'Completa todos los campos' });
     }
 
-    //SQL para insertar los usuarios a la tabla Usuario
-    const SQL = 'SELECT * FROM usuario WHERE Correo = ?'
-    const Values = [setLoginEmail]
+    const r = await db.query(
+      `SELECT * FROM usuario WHERE correo = $1 LIMIT 1`,
+      [setLoginEmail]
+    );
 
-    //Query para ejecutar la instruccion SQl
-    db.query(SQL, Values, (err, results)=>{
-        if(err){
-            console.error('Error en la consulta de login:', err);
-            return res.status(500).send({error: 'Error en el servidor.'})
-        }
+    if (r.rows.length === 0) {
+      return res.status(401).send({ message: 'Datos ingresados incorrectos' });
+    }
 
-        //Si no hay resultados, el usuario no existe.
-        if(results.length === 0){
-            return res.status(401).send({message: 'Datos ingresados incorrectos'})
-        }
-        const user = results[0];
+    const user = r.rows[0];
 
-        if(user.Estado === 'Inactivo'){
-             return res.status(403).send({ message: 'Tu cuenta está inactiva. Contacta al administrador.' });
-        }
+    if (user.estado === 'Inactivo') {
+      return res.status(403).send({ message: 'Tu cuenta está inactiva. Contacta al administrador.' });
+    }
 
-        if (!user.Contrasena) {
-            console.error(`ERROR DE DATOS: Usuario encontrado (${user.Correo}), pero el campo Contrasena es nulo/vacío.`);
-            return res.status(500).send({ message: 'Error de servidor: La contraseña no está establecida correctamente.' });
-        }
-        // Comparar la contraseña ingresada (setLoginPassword) con la encriptada (user.Contrasena)
-        // Aplicamos .trim() a ambas cadenas para eliminar cualquier espacio accidental.
-        const trimmedPassword = setLoginPassword.trim();
-        const trimmedHash = user.Contrasena.trim();
+    if (!user.contrasena) {
+      console.error(`ERROR: Usuario (${user.correo}) pero contrasena es nula.`);
+      return res.status(500).send({ message: 'Error de servidor: La contraseña no está establecida correctamente.' });
+    }
 
-        console.log('Contraseña ingresada:', trimmedPassword);
-        console.log('Hash en BD:', trimmedHash);
+    const isMatch = await bcrypt.compare(setLoginPassword, (user.contrasena || '').trim());
+    if (!isMatch) {
+      return res.status(401).send({ message: 'Datos ingresados incorrectos' });
+    }
 
-        // Comparar contraseña ingresada con la encriptada
-        bcrypt.compare(trimmedPassword, trimmedHash, (err, isMatch) =>{
-            if (err) {
-                console.error('Error al comparar contraseñas:', err)
-                return res.status(500).send({ error: 'Error al verificar contraseña' })
-            }
+    // Quitar hash
+    delete user.contrasena;
 
-            if (isMatch){
-                // Contraseña correcta
-                console.log('✅ Login exitoso para:', user.Correo);
-                delete user.Contrasena;
+    const redirectPath = user.rol_usuario === 'Interno' ? '/dashboard' : '/dashclient';
+    return res.status(200).send({ success: true, user, redirect: redirectPath });
+  } catch (err) {
+    console.error("❌ Error /login:", err);
+    return res.status(500).send({ error: 'Error en el servidor.' });
+  }
+});
 
-                const redirectPath = user.Rol_Usuario === 'Interno' ? '/dashboard' : '/dashclient';
-                console.log(`Usuario ${user.Correo} con rol ${user.Rol_Usuario} → redirect: ${redirectPath}`);
-                res.status(200).send({ success: true, user: user, redirect: redirectPath });
-            }
-            else{
-                // Contraseña incorrecta
-                // Respuesta de Falla (HTTP 401). Usamos el mismo mensaje de error genérico que arriba.
-                res.status(401).send({ message: 'Datos ingresados incorrectos' })
-            }
-        })
-    })
-})
-
-//cambiar contraseña
-api.post('/password', (req, res)=>{
-    //variables del form
+// CAMBIAR CONTRASEÑA
+api.post('/password', async (req, res) => {
+  try {
     const { Email, NewPassword } = req.body;
 
     if (!Email || !NewPassword) {
-        return res.status(400).send({ message: 'Faltan datos' });
+      return res.status(400).send({ message: 'Faltan datos' });
     }
 
     const saltRounds = 10;
+    const hashedPassword = await bcrypt.hash(NewPassword, saltRounds);
 
-    //encriptar nueva contraseña
-    bcrypt.hash(NewPassword, saltRounds, (err, hashedPassword) => {
-        if (err) {
-            console.error('Error al encriptar contraseña:', err);
-            return res.status(500).send({ error: 'Error al encriptar la contraseña' });
-        }
-        
-        //actualizar contraseña en BD
-        const SQL = 'UPDATE usuario SET Contrasena = ? WHERE Correo = ?';
-        db.query(SQL, [hashedPassword, Email], (err, result) => {
-            if (err) {
-                console.error('Error al actualizar la contraseña:', err);
-                return res.status(500).send({ error: 'Error al actualizar la contraseña' });
-            }
+    const r = await db.query(
+      `UPDATE usuario SET contrasena = $1 WHERE correo = $2`,
+      [hashedPassword, Email.trim().toLowerCase()]
+    );
 
-            if (result.affectedRows === 0) {
-                return res.status(404).send({ message: 'Usuario no encontrado' });
-            }
-
-            res.send({ message: 'Contraseña actualizada exitosamente' });
-        });
-    });
-})
-
-// PERFIL DEL USUARIO
-api.get('/perfil/:correo', (req, res) => {
-  const correo = req.params.correo;
-
-  //mostrar perfil
-  const sqlUsuario = 'SELECT Nombre, Correo, Empresa, Telefono FROM usuario WHERE Correo = ?';
-  db.query(sqlUsuario, [correo], (err, usuarioResult) => {
-    if (err) {
-      console.error('Error al obtener usuario:', err);
-      return res.status(500).send({ error: 'Error al obtener usuario' });
-    }
-    if (usuarioResult.length === 0) {
+    if (r.rowCount === 0) {
       return res.status(404).send({ message: 'Usuario no encontrado' });
     }
 
-    const usuario = usuarioResult[0];
-    const sqlOrdenes = 'SELECT COUNT(*) AS totalOrdenes FROM ordenes_produccion WHERE Empresa = ?';
-
-    db.query(sqlOrdenes, [usuario.Empresa], (err, ordenesResult) => {
-      if (err) {
-        console.error('Error al obtener órdenes:', err);
-        return res.status(500).send({ error: 'Error al obtener órdenes' });
-      }
-
-      const totalOrdenes = ordenesResult[0].totalOrdenes || 0;
-      res.json({ ...usuario, totalOrdenes });
-    });
-  });
+    res.send({ message: 'Contraseña actualizada exitosamente' });
+  } catch (err) {
+    console.error("❌ Error /password:", err);
+    return res.status(500).send({ error: 'Error al actualizar la contraseña' });
+  }
 });
 
-//GESTION USUARIO
-api.get('/usuarios/:correo', (req, res) => {
-  const correo = req.params.correo;
+// PERFIL
+api.get('/perfil/:correo', async (req, res) => {
+  try {
+    const correo = req.params.correo;
 
-  const sql = `
-    SELECT ID_Usuario, Nombre, Correo, Empresa, Telefono, Estado 
-    FROM usuario 
-    WHERE Correo <> ? 
-    ORDER BY Nombre ASC
-  `;
+    const rUser = await db.query(
+      `SELECT nombre, correo, empresa, telefono
+       FROM usuario
+       WHERE correo = $1`,
+      [correo]
+    );
 
-  db.query(sql, [correo], (err, result) => {
-    if (err) {
-      console.error('Error al obtener usuarios:', err);
-      return res.status(500).send({ error: 'Error al obtener usuarios' });
+    if (rUser.rows.length === 0) {
+      return res.status(404).send({ message: 'Usuario no encontrado' });
     }
-    res.json(result);
-  });
+
+    const usuario = rUser.rows[0];
+
+    const rOrdenes = await db.query(
+      `SELECT COUNT(*)::int AS totalordenes
+       FROM ordenes_produccion
+       WHERE empresa = $1`,
+      [usuario.empresa]
+    );
+
+    const totalOrdenes = rOrdenes.rows[0]?.totalordenes ?? 0;
+
+    res.json({ ...usuario, totalOrdenes });
+  } catch (err) {
+    console.error("❌ Error /perfil:", err);
+    res.status(500).send({ error: 'Error al obtener usuario' });
+  }
+});
+
+// LISTA USUARIOS
+api.get('/usuarios/:correo', async (req, res) => {
+  try {
+    const correo = req.params.correo;
+
+    const r = await db.query(
+      `SELECT id_usuario, nombre, correo, empresa, telefono, estado
+       FROM usuario
+       WHERE correo <> $1
+       ORDER BY nombre ASC`,
+      [correo]
+    );
+
+    res.json(r.rows);
+  } catch (err) {
+    console.error("❌ Error /usuarios:", err);
+    res.status(500).send({ error: 'Error al obtener usuarios' });
+  }
 });
 
 // ACTUALIZAR USUARIO
-api.put("/usuarios/:id", (req, res) => {
-  const id = req.params.id;
-  const { Nombre, Correo, Telefono, Empresa } = req.body;
+api.put("/usuarios/:id", async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const { Nombre, Correo, Telefono, Empresa } = req.body;
 
-  if (!Nombre || !Correo || !Telefono || !Empresa) {
-    return res.status(400).send({ message: "Faltan campos obligatorios" });
-  }
-
-  const sql = `
-    UPDATE usuario 
-    SET Nombre = ?, Correo = ?, Telefono = ?, Empresa = ?
-    WHERE ID_Usuario = ?
-  `;
-
-  db.query(sql, [Nombre, Correo, Telefono, Empresa, id], (err, result) => {
-    if (err) {
-      console.error("Error al actualizar usuario:", err);
-      return res.status(500).send({ message: "Error al actualizar usuario" });
+    if (!Nombre || !Correo || !Telefono || !Empresa) {
+      return res.status(400).send({ message: "Faltan campos obligatorios" });
     }
 
-    if (result.affectedRows === 0) {
+    const r = await db.query(
+      `UPDATE usuario
+       SET nombre = $1, correo = $2, telefono = $3, empresa = $4
+       WHERE id_usuario = $5`,
+      [Nombre, Correo.trim().toLowerCase(), Telefono, Empresa, id]
+    );
+
+    if (r.rowCount === 0) {
       return res.status(404).send({ message: "Usuario no encontrado" });
     }
 
     res.send({ message: "Usuario actualizado correctamente" });
-  });
+  } catch (err) {
+    console.error("❌ Error actualizar usuario:", err);
+    res.status(500).send({ message: "Error al actualizar usuario" });
+  }
 });
 
-//DESACTIVAR USUARIO
-api.put("/usuarios/inactivar/:id", (req, res) => {
-  const id = req.params.id;
-  const sql = `UPDATE usuario SET Estado='Inactivo' WHERE ID_Usuario=?`;
-  db.query(sql, [id], (err) => {
-    if (err) return res.status(500).send({ message: "Error al desactivar usuario" });
+// DESACTIVAR USUARIO
+api.put("/usuarios/inactivar/:id", async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    await db.query(`UPDATE usuario SET estado='Inactivo' WHERE id_usuario = $1`, [id]);
     res.send({ message: "Usuario desactivado correctamente" });
-  });
+  } catch (err) {
+    console.error("❌ Error desactivar usuario:", err);
+    res.status(500).send({ message: "Error al desactivar usuario" });
+  }
 });
 
 // CREAR ORDEN
-api.post("/po", upload.single("archivoPO"), (req, res) => {
-  const { folioOS, folioPO, folioCot, empresa, descripcion, fecha } = req.body;
-  const archivoPO = req.file ? req.file.filename : null;
+api.post("/po", upload.single("archivoPO"), async (req, res) => {
+  try {
+    const { folioOS, folioPO, folioCot, empresa, descripcion, fecha } = req.body;
+    const archivoPO = req.file ? req.file.filename : null;
 
-  if (!folioOS || !folioCot || !empresa || !descripcion || !fecha) {
-    return res.status(400).send({ message: "Campos obligatorios" });
-  }
-
-  const sql = `
-    INSERT INTO ordenes_produccion 
-    (Folio_Orden, Folio_PO, Folio_Cot, Empresa, Descripcion, Fecha_Creacion, Archivo_PO, Estatus)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-  `;
-
-  const values = [
-    folioOS,
-    folioPO || "",
-    folioCot,
-    empresa,
-    descripcion,
-    fecha,
-    archivoPO || "",
-    "Activo" 
-  ];
-
-  db.query(sql, values, (err, result) => {
-    if (err) {
-      console.error("Error al guardar OS:", err);
-      return res.status(500).send({ message: "Error al guardar orden" });
+    if (!folioOS || !folioCot || !empresa || !descripcion || !fecha) {
+      return res.status(400).send({ message: "Campos obligatorios" });
     }
 
-    //Notificación automática
+    const values = [
+      folioOS,
+      folioPO || "",
+      folioCot,
+      empresa,
+      descripcion,
+      fecha,
+      archivoPO || "",
+      "Activo"
+    ];
+
+    const r = await db.query(
+      `INSERT INTO ordenes_produccion
+       (folio_orden, folio_po, folio_cot, empresa, descripcion, fecha_creacion, archivo_po, estatus)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+       RETURNING folio_orden`,
+      values
+    );
+
+    // Notificación automática
     crearNotificacionYEnviarCorreos(
       "nueva",
       `Nueva orden de servicio registrada para la empresa ${empresa}.`,
@@ -640,623 +558,566 @@ api.post("/po", upload.single("archivoPO"), (req, res) => {
       null
     );
 
-    res.send({ message: "Orden creada exitosamente", id: result.insertId });
-  });
+    res.send({ message: "Orden creada exitosamente", folio: r.rows[0].folio_orden });
+  } catch (err) {
+    console.error("❌ Error al guardar OS:", err);
+    res.status(500).send({ message: "Error al guardar orden" });
+  }
 });
 
 // OBTENER ÓRDENES (lista)
-api.get("/po", (req, res) => {
-  const sql = `
-    SELECT 
-      Folio_Orden,
-      Folio_PO,
-      Folio_Cot,
-      Empresa,
-      Descripcion,
-      DATE_FORMAT(Fecha_Creacion, '%Y-%m-%d') AS Fecha,
-      DATE_FORMAT(Fecha_Entrega, '%Y-%m-%d') AS Fecha_Entrega,
-      Archivo_PO,
-      Estatus
-    FROM ordenes_produccion
-    ORDER BY Folio_Orden DESC
-  `;
+api.get("/po", async (req, res) => {
+  try {
+    const r = await db.query(`
+      SELECT
+        folio_orden,
+        folio_po,
+        folio_cot,
+        empresa,
+        descripcion,
+        to_char(fecha_creacion, 'YYYY-MM-DD') AS fecha,
+        to_char(fecha_entrega, 'YYYY-MM-DD') AS fecha_entrega,
+        archivo_po,
+        estatus
+      FROM ordenes_produccion
+      ORDER BY folio_orden DESC
+    `);
 
-  db.query(sql, (err, result) => {
-    if (err) {
-      console.error("Error al obtener órdenes:", err);
-      return res.status(500).send({ message: "Error al obtener órdenes" });
-    }
-
-    res.json(result);
-  });
+    res.json(r.rows);
+  } catch (err) {
+    console.error("❌ Error al obtener órdenes:", err);
+    res.status(500).send({ message: "Error al obtener órdenes" });
+  }
 });
 
-//DETALLE DE ORDEN
-api.get("/po/:folio", (req, res) => {
-  const sql = `
-    SELECT 
-      Folio_Orden,
-      Folio_PO,
-      Folio_Cot,
-      Empresa,
-      Descripcion,
-      Fecha_Creacion AS Fecha,
-      Archivo_PO,
-      Estatus
-    FROM ordenes_produccion
-    WHERE Folio_Orden = ?
-  `;
+// DETALLE DE ORDEN
+api.get("/po/:folio", async (req, res) => {
+  try {
+    const r = await db.query(
+      `SELECT
+         folio_orden,
+         folio_po,
+         folio_cot,
+         empresa,
+         descripcion,
+         fecha_creacion AS fecha,
+         archivo_po,
+         estatus,
+         fecha_entrega
+       FROM ordenes_produccion
+       WHERE folio_orden = $1`,
+      [req.params.folio]
+    );
 
-  db.query(sql, [req.params.folio], (err, result) => {
-    if (err) return res.status(500).send({ message: "Error al obtener orden" });
-    if (result.length === 0) return res.status(404).send({ message: "Orden no encontrada" });
-
-    res.json(result[0]);
-  });
+    if (r.rows.length === 0) return res.status(404).send({ message: "Orden no encontrada" });
+    res.json(r.rows[0]);
+  } catch (err) {
+    console.error("❌ Error al obtener orden:", err);
+    res.status(500).send({ message: "Error al obtener orden" });
+  }
 });
 
 // EDITAR ORDEN
-api.put("/po/:folio", upload.single("archivoPO"), (req, res) => {
-  console.log("⚠️ PUT /po ejecutado. Body:", req.body);
-    const {
-        folioOS,
-        folioPO,
-        folioCot,
-        empresa,
-        descripcion,
-        fecha,
-        archivoActual,
-        estatus,
-        fechaEntrega
-    } = req.body;
+api.put("/po/:folio", upload.single("archivoPO"), async (req, res) => {
+  try {
+    console.log("⚠️ PUT /po ejecutado. Body:", req.body);
 
-    console.log("Datos recibidos en PUT /po:", req.body);
+    const {
+      folioOS,
+      folioPO,
+      folioCot,
+      empresa,
+      descripcion,
+      fecha,
+      archivoActual,
+      estatus,
+      fechaEntrega,
+      actualizarEstatus
+    } = req.body;
 
     const fields = [];
     const values = [];
+    let idx = 1;
 
-    // Solo actualiza lo que realmente se envía
-    if (folioOS) {
-        fields.push("Folio_Orden=?");
-        values.push(folioOS);
-    }
-    if (folioPO !== undefined) {
-        fields.push("Folio_PO=?");
-        values.push(folioPO);
-    }
-    if (folioCot !== undefined) {
-        fields.push("Folio_Cot=?");
-        values.push(folioCot);
-    }
-    if (empresa) {
-        fields.push("Empresa=?");
-        values.push(empresa);
-    }
-    if (descripcion) {
-        fields.push("Descripcion=?");
-        values.push(descripcion);
-    }
+    if (folioOS) { fields.push(`folio_orden = $${idx++}`); values.push(folioOS); }
+    if (folioPO !== undefined) { fields.push(`folio_po = $${idx++}`); values.push(folioPO); }
+    if (folioCot !== undefined) { fields.push(`folio_cot = $${idx++}`); values.push(folioCot); }
+    if (empresa) { fields.push(`empresa = $${idx++}`); values.push(empresa); }
+    if (descripcion) { fields.push(`descripcion = $${idx++}`); values.push(descripcion); }
 
     if (fecha) {
-        fields.push("Fecha_Creacion=?");
-        values.push(fecha.includes("T") ? fecha.split("T")[0] + " 00:00:00" : fecha + " 00:00:00");
+      // acepta "YYYY-MM-DD" o "YYYY-MM-DDTHH..."
+      const f = fecha.includes("T") ? fecha.split("T")[0] : fecha;
+      fields.push(`fecha_creacion = $${idx++}`);
+      values.push(`${f} 00:00:00`);
     }
 
     if (fechaEntrega) {
-      // Si te mandan fechaEntrega explícita, se usa esa
-      fields.push("Fecha_Entrega=?");
-      values.push(
-        fechaEntrega.includes("T")
-          ? fechaEntrega.split("T")[0] + " 00:00:00"
-          : fechaEntrega + " 00:00:00"
-      );
+      const fe = fechaEntrega.includes("T") ? fechaEntrega.split("T")[0] : fechaEntrega;
+      fields.push(`fecha_entrega = $${idx++}`);
+      values.push(`${fe} 00:00:00`);
     }
 
     const archivoPO = req.file ? req.file.filename : archivoActual;
     if (archivoPO !== undefined) {
-      fields.push("Archivo_PO=?");
+      fields.push(`archivo_po = $${idx++}`);
       values.push(archivoPO);
     }
 
-    if (estatus && req.body.actualizarEstatus === true) {
-      const cleanStatus = estatus.trim();
-      fields.push("Estatus=?");
+    if (estatus && (actualizarEstatus === true || actualizarEstatus === "true")) {
+      const cleanStatus = String(estatus).trim();
+      fields.push(`estatus = $${idx++}`);
       values.push(cleanStatus);
 
-      // 👇 Si pasa a ENTREGADO y NO te mandaron fechaEntrega, pon ahora mismo.
+      // Si pasa a Entregado y NO te mandaron fechaEntrega, pon NOW()
       if (!fechaEntrega && cleanStatus === "Entregado") {
-        fields.push("Fecha_Entrega = NOW()");
+        fields.push(`fecha_entrega = NOW()`);
       }
     }
 
     if (fields.length === 0) {
-        return res.status(400).send({ message: "No hay campos para actualizar" });
+      return res.status(400).send({ message: "No hay campos para actualizar" });
     }
-
-    const sql = `
-        UPDATE ordenes_produccion
-        SET ${fields.join(", ")}
-        WHERE Folio_Orden=?
-    `;
 
     values.push(req.params.folio);
 
-    db.query(sql, values, (err) => {
-        if (err) {
-            console.error("❌ Error al editar orden:", err);
-            return res.status(500).send({ message: "Error al editar orden" });
-        }
+    const sql = `
+      UPDATE ordenes_produccion
+      SET ${fields.join(", ")}
+      WHERE folio_orden = $${idx}
+    `;
 
-        return res.send({ message: "Orden actualizada correctamente" });
-    });
+    await db.query(sql, values);
+    res.send({ message: "Orden actualizada correctamente" });
+  } catch (err) {
+    console.error("❌ Error al editar orden:", err);
+    res.status(500).send({ message: "Error al editar orden" });
+  }
 });
 
 // ELIMINAR ORDEN
-api.delete("/po/:folio", (req, res) => {
-  const folio = req.params.folio;
+api.delete("/po/:folio", async (req, res) => {
+  try {
+    const folio = req.params.folio;
 
-  // 1️⃣ Obtener datos ANTES de borrar
-  db.query(
-    `SELECT Folio_Orden, Empresa, Descripcion 
-     FROM ordenes_produccion 
-     WHERE Folio_Orden = ?`,
-    [folio],
-    (err, rows) => {
-      if (err) {
-        console.error("❌ Error obteniendo orden:", err);
-        return res.status(500).send({ message: "Error al eliminar orden" });
-      }
+    const r = await db.query(
+      `SELECT folio_orden, empresa, descripcion
+       FROM ordenes_produccion
+       WHERE folio_orden = $1`,
+      [folio]
+    );
 
-      if (!rows.length) {
-        return res.status(404).send({ message: "Orden no encontrada" });
-      }
-
-      const orden = rows[0];
-
-      // 2️⃣ Eliminar (CASCADE se encarga del resto)
-      db.query(
-        "DELETE FROM ordenes_produccion WHERE Folio_Orden = ?",
-        [folio],
-        (err2) => {
-          if (err2) {
-            console.error("❌ Error al eliminar orden:", err2);
-            return res.status(500).send({ message: "Error al eliminar orden" });
-          }
-
-          // 3️⃣ Crear NOTIFICACIÓN + SOCKET + CORREO
-          crearNotificacionYEnviarCorreos(
-            "eliminacion",
-            `La orden de servicio fue eliminada.\nDescripción: ${orden.Descripcion}`,
-            orden.Folio_Orden,
-            orden.Empresa,
-            null,     // autor (opcional)
-            [],       // fotos
-            null      // idProgreso (NO hay progreso)
-          );
-
-          // 4️⃣ Respuesta final
-          res.send({ message: "Orden eliminada y notificada correctamente" });
-        }
-      );
+    if (r.rows.length === 0) {
+      return res.status(404).send({ message: "Orden no encontrada" });
     }
-  );
+
+    const orden = r.rows[0];
+
+    await db.query(`DELETE FROM ordenes_produccion WHERE folio_orden = $1`, [folio]);
+
+    crearNotificacionYEnviarCorreos(
+      "eliminacion",
+      `La orden de servicio fue eliminada.\nDescripción: ${orden.descripcion}`,
+      orden.folio_orden,
+      orden.empresa,
+      null,
+      [],
+      null
+    );
+
+    res.send({ message: "Orden eliminada y notificada correctamente" });
+  } catch (err) {
+    console.error("❌ Error al eliminar orden:", err);
+    res.status(500).send({ message: "Error al eliminar orden" });
+  }
 });
 
-//GUARDAR NOTA NUEVA
-api.post("/progreso", upload.array("fotos", 10), (req, res) => {
-  const folio = req.body.folio?.trim();
-  const etapa = req.body.etapa?.trim().toLowerCase();
-  const id_usuario = req.body.id_usuario;
-  const descripcion = req.body.descripcion;
-  const fotos = req.files || [];
+// GUARDAR NOTA NUEVA
+api.post("/progreso", upload.array("fotos", 10), async (req, res) => {
+  try {
+    const folio = req.body.folio?.trim();
+    const etapa = req.body.etapa?.trim().toLowerCase();
+    const id_usuario = Number(req.body.id_usuario);
+    const descripcion = req.body.descripcion;
+    const fotos = req.files || [];
 
-  if (!folio || !etapa || !id_usuario || !descripcion) {
-    return res.status(400).send({ message: "Datos incompletos" });
-  }
-
-  console.log("📌 FOLIO:", folio);
-  console.log("📌 ETAPA:", etapa);
-
-  const etapaToEstatus = {
-    pendiente: "Pendiente",
-    material: "Operaciones",
-    cita: "Operaciones",
-    trabajo: "Operaciones",
-    memoria: "Administrativo",
-    factura: "Administrativo",
-    contrarecibo: "Administrativo",
-    finalizado: "Entregado"
-  };
-
-  // Etapas que NO cambian estatus
-  const etapasSinEstatus = ["adicional"];
-  const nuevoEstatus = etapaToEstatus[etapa];
-  console.log("📌 NUEVO ESTATUS:", nuevoEstatus);
-
-  console.log("📸 TOTAL DE FOTOS RECIBIDAS:", req.files.length);
-  console.log("📸 ARCHIVOS:", req.files.map(f => f.filename));
-
-  const sqlInsert = `
-    INSERT INTO progreso_orden (Folio_Orden, Etapa, ID_Usuario, Descripcion)
-    VALUES (?, ?, ?, ?)
-  `;
-
-  db.query(sqlInsert, [folio, etapa, id_usuario, descripcion], (err, result) => {
-    if (err) {
-      console.error("Error guardando progreso:", err);
-      return res.status(500).send({ message: "Error al guardar progreso" });
+    if (!folio || !etapa || !id_usuario || !descripcion) {
+      return res.status(400).send({ message: "Datos incompletos" });
     }
 
-    const progresoId = result.insertId;
+    const etapaToEstatus = {
+      pendiente: "Pendiente",
+      material: "Operaciones",
+      cita: "Operaciones",
+      trabajo: "Operaciones",
+      memoria: "Administrativo",
+      factura: "Administrativo",
+      contrarecibo: "Administrativo",
+      finalizado: "Entregado"
+    };
+
+    const etapasSinEstatus = ["adicional"];
+    const nuevoEstatus = etapaToEstatus[etapa];
+
+    // Insert progreso + RETURNING id
+    const rProg = await db.query(
+      `INSERT INTO progreso_orden (folio_orden, etapa, id_usuario, descripcion)
+       VALUES ($1, $2, $3, $4)
+       RETURNING id`,
+      [folio, etapa, id_usuario, descripcion]
+    );
+
+    const progresoId = rProg.rows[0].id;
 
     // Guardar fotos
     if (fotos.length > 0) {
-        fotos.forEach((f) => {
-          db.query(
-            `INSERT INTO progreso_adjuntos (ID_Progreso, Archivo) VALUES (?, ?)`,
-            [progresoId, f.filename],
-            (errAdj) =>
-              errAdj &&
-              console.error("❌ Error guardando adjunto:", errAdj)
-          );
-        });
-      }
+      const inserts = fotos.map((f) =>
+        db.query(
+          `INSERT INTO progreso_adjuntos (id_progreso, archivo) VALUES ($1, $2)`,
+          [progresoId, f.filename]
+        )
+      );
+      await Promise.allSettled(inserts);
+    }
 
-    // Obtener empresa de la orden
-    db.query(
-      `SELECT Empresa FROM ordenes_produccion WHERE Folio_Orden = ?`,
-      [folio],
-      (e2, rows) => {
-        if (e2 || !rows || rows.length === 0) {
-          console.error("Error obteniendo empresa de la orden:", e2);
-          return res.send({ message: "Nota agregada (sin notificación de empresa)" });
-        }
-
-        const empresa = rows[0].Empresa;
-
-        // Notificación por nota
-        crearNotificacionYEnviarCorreos(
-          "nota",
-          descripcion,
-          folio,
-          empresa,
-          id_usuario,
-          fotos.map(f => f.filename),
-          progresoId
-        );
-
-        // Si NO cambia de estatus, terminamos
-        if (!nuevoEstatus || etapasSinEstatus.includes(etapa)) {
-          return res.send({ message: "Nota agregada", estatus: null });
-        }
-
-        // Si cambia a ENTREGADO, también fija Fecha_Entrega = NOW()
-        let sqlEstatus;
-        let params;
-
-        if (nuevoEstatus === "Entregado") {
-          sqlEstatus = `
-            UPDATE ordenes_produccion
-            SET Estatus = ?, Fecha_Entrega = NOW()
-            WHERE Folio_Orden = ?
-          `;
-          params = [nuevoEstatus, folio];
-        } else {
-          sqlEstatus = `
-            UPDATE ordenes_produccion
-            SET Estatus = ?
-            WHERE Folio_Orden = ?
-          `;
-          params = [nuevoEstatus, folio];
-        }
-
-        db.query(sqlEstatus, params, (err3, result) => {
-          console.log("🧪 affectedRows:", result.affectedRows);
-          if (err3) {
-            console.error("Error actualizando estatus:", err3);
-            return res.status(500).send({ message: "Error al actualizar estatus" });
-          }
-
-          res.send({
-            message: "Nota y estatus actualizados",
-            estatus: nuevoEstatus
-          });
-        });
-      }
+    // Obtener empresa
+    const rEmp = await db.query(
+      `SELECT empresa FROM ordenes_produccion WHERE folio_orden = $1`,
+      [folio]
     );
-  });
+
+    if (rEmp.rows.length === 0) {
+      return res.send({ message: "Nota agregada (sin notificación de empresa)" });
+    }
+
+    const empresa = rEmp.rows[0].empresa;
+
+    // Notificación por nota
+    crearNotificacionYEnviarCorreos(
+      "nota",
+      descripcion,
+      folio,
+      empresa,
+      id_usuario,
+      fotos.map(f => f.filename),
+      progresoId
+    );
+
+    // Si no cambia estatus
+    if (!nuevoEstatus || etapasSinEstatus.includes(etapa)) {
+      return res.send({ message: "Nota agregada", estatus: null });
+    }
+
+    // Actualizar estatus + fecha_entrega si entregado
+    if (nuevoEstatus === "Entregado") {
+      await db.query(
+        `UPDATE ordenes_produccion
+         SET estatus = $1, fecha_entrega = NOW()
+         WHERE folio_orden = $2`,
+        [nuevoEstatus, folio]
+      );
+    } else {
+      await db.query(
+        `UPDATE ordenes_produccion
+         SET estatus = $1
+         WHERE folio_orden = $2`,
+        [nuevoEstatus, folio]
+      );
+    }
+
+    res.send({ message: "Nota y estatus actualizados", estatus: nuevoEstatus });
+  } catch (err) {
+    console.error("❌ Error guardando progreso:", err);
+    res.status(500).send({ message: "Error al guardar progreso" });
+  }
 });
 
-//OBTENER NOTAS FOLIO
-api.get("/progreso/:folio", (req, res) => {
-  const sql = `
-    SELECT 
-      p.ID,
-      p.Folio_Orden,
-      p.Etapa,
-      u.Nombre AS Usuario,
-      p.Descripcion,
-      DATE_FORMAT(p.Fecha, '%Y-%m-%d %H:%i') AS Fecha
-    FROM progreso_orden p
-    JOIN usuario u ON p.ID_Usuario = u.ID_Usuario
-    WHERE p.Folio_Orden = ?
-    ORDER BY p.Fecha DESC
-  `;
+// OBTENER NOTAS FOLIO
+api.get("/progreso/:folio", async (req, res) => {
+  try {
+    const sql = `
+      SELECT
+        p.id,
+        p.folio_orden,
+        p.etapa,
+        u.nombre AS usuario,
+        p.descripcion,
+        to_char(p.fecha, 'YYYY-MM-DD HH24:MI') AS fecha
+      FROM progreso_orden p
+      JOIN usuario u ON p.id_usuario = u.id_usuario
+      WHERE p.folio_orden = $1
+      ORDER BY p.fecha DESC
+    `;
 
-  db.query(sql, [req.params.folio], (err, result) => {
-    if (err) {
-      console.error("Error obteniendo progreso:", err);
-      return res.status(500).send({ message: "Error al obtener progreso" });
-    }
-    res.json(result);
-  });
+    const r = await db.query(sql, [req.params.folio]);
+    res.json(r.rows);
+  } catch (err) {
+    console.error("❌ Error obteniendo progreso:", err);
+    res.status(500).send({ message: "Error al obtener progreso" });
+  }
 });
 
 // EDITAR NOTA DE PROGRESO
-api.put("/progreso/:id", (req, res) => {
-  const id = req.params.id;
-  const { descripcion } = req.body;
+api.put("/progreso/:id", async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const { descripcion } = req.body;
 
-  if (!descripcion || !descripcion.trim()) {
-    return res.status(400).send({ message: "Descripción requerida" });
-  }
-
-  const sql = `
-    UPDATE progreso_orden
-    SET Descripcion = ?
-    WHERE ID = ?
-  `;
-
-  db.query(sql, [descripcion.trim(), id], (err, result) => {
-    if (err) {
-      console.error("Error actualizando nota:", err);
-      return res.status(500).send({ message: "Error al actualizar nota" });
+    if (!descripcion || !descripcion.trim()) {
+      return res.status(400).send({ message: "Descripción requerida" });
     }
 
-    if (result.affectedRows === 0) {
+    const r = await db.query(
+      `UPDATE progreso_orden SET descripcion = $1 WHERE id = $2`,
+      [descripcion.trim(), id]
+    );
+
+    if (r.rowCount === 0) {
       return res.status(404).send({ message: "Nota no encontrada" });
     }
 
     res.send({ message: "Nota actualizada correctamente" });
-  });
+  } catch (err) {
+    console.error("❌ Error actualizando nota:", err);
+    res.status(500).send({ message: "Error al actualizar nota" });
+  }
 });
 
-//NOTIFICACIONES
-api.get("/notificaciones", (req, res) => {
-  const sql = `
-    SELECT 
-      ID,
-      Folio,
-      Tipo,
-      Empresa,
-      Mensaje,
-      Leida,
-      DATE_FORMAT(Fecha, '%Y-%m-%d %H:%i') AS Fecha
-    FROM notificaciones
-    ORDER BY Fecha DESC
-  `;
+// NOTIFICACIONES (global)
+api.get("/notificaciones", async (req, res) => {
+  try {
+    const r = await db.query(`
+      SELECT
+        id,
+        folio,
+        tipo,
+        empresa,
+        mensaje,
+        leida,
+        to_char(fecha, 'YYYY-MM-DD HH24:MI') AS fecha
+      FROM notificaciones
+      ORDER BY fecha DESC
+    `);
 
-  db.query(sql, (err, result) => {
-    if (err) {
-      console.error("Error al obtener notificaciones:", err);
-      return res.status(500).send({ message: "Error al obtener notificaciones" });
-    }
-
-    const fixed = result.map(n => ({
+    const fixed = r.rows.map(n => ({
       ...n,
-      Mensaje: n.Mensaje.replace(/\\n/g, "\n")
+      mensaje: String(n.mensaje || "").replace(/\\n/g, "\n")
     }));
 
     res.json(fixed);
-  });
+  } catch (err) {
+    console.error("❌ Error al obtener notificaciones:", err);
+    res.status(500).send({ message: "Error al obtener notificaciones" });
+  }
 });
 
-// MARCAR NOTIFICACIONES COMO LEÍDAS (POR USUARIO)
-api.post("/notificaciones/marcar-leidas-usuario", (req, res) => {
+// MARCAR NOTIFICACIONES COMO LEÍDAS (POR USUARIO) - BULK
+api.post("/notificaciones/marcar-leidas-usuario", async (req, res) => {
+  try {
     const { id_usuario, ids_notificaciones } = req.body;
 
     if (!id_usuario || !Array.isArray(ids_notificaciones)) {
-        return res.status(400).send({ message: "Datos inválidos" });
+      return res.status(400).send({ message: "Datos inválidos" });
     }
 
-    // Arreglo de valores para INSERT
-    const valores = ids_notificaciones.map(id => [id, id_usuario]);
+    if (ids_notificaciones.length === 0) {
+      return res.send({ message: "Sin ids para marcar" });
+    }
+
+    // Requiere UNIQUE (id_notificacion, id_usuario)
+    // INSERT ... VALUES (...), (...) ON CONFLICT DO NOTHING
+    const values = [];
+    const placeholders = ids_notificaciones.map((idNotif, i) => {
+      const a = i * 2 + 1;
+      const b = i * 2 + 2;
+      values.push(idNotif, id_usuario);
+      return `($${a}, $${b})`;
+    }).join(",");
 
     const sql = `
-        INSERT IGNORE INTO notificaciones_leidas (id_notificacion, id_usuario)
-        VALUES ?
+      INSERT INTO notificaciones_leidas (id_notificacion, id_usuario)
+      VALUES ${placeholders}
+      ON CONFLICT (id_notificacion, id_usuario) DO NOTHING
     `;
 
-    db.query(sql, [valores], (err) => {
-        if (err) {
-            console.error("❌ Error guardando notificaciones leídas:", err);
-            return res.status(500).send({ message: "Error al guardar notificaciones leídas" });
-        }
+    await db.query(sql, values);
 
-        res.send({ message: "Notificaciones marcadas como leídas para el usuario" });
-    });
+    res.send({ message: "Notificaciones marcadas como leídas para el usuario" });
+  } catch (err) {
+    console.error("❌ Error guardando notificaciones leídas:", err);
+    res.status(500).send({ message: "Error al guardar notificaciones leídas" });
+  }
 });
 
 // OBTENER NOTIFICACIONES POR USUARIO
-// Cliente → solo su empresa
-// Interno → todas
-// OBTENER NOTIFICACIONES POR USUARIO
-api.get("/notificaciones/:id_usuario", (req, res) => {
-  const id_usuario = req.params.id_usuario;
+api.get("/notificaciones/:id_usuario", async (req, res) => {
+  try {
+    const id_usuario = Number(req.params.id_usuario);
 
-  const sqlUser = `
-    SELECT Empresa, Rol_Usuario
-    FROM usuario
-    WHERE ID_Usuario = ?
-  `;
+    if (!id_usuario || isNaN(id_usuario)) {
+      return res.status(400).send({ message: "ID de usuario inválido" });
+    }
 
-  db.query(sqlUser, [id_usuario], (errU, userRows) => {
-    if (errU || !userRows.length) {
+    const rUser = await db.query(
+      `SELECT empresa, rol_usuario FROM usuario WHERE id_usuario = $1`,
+      [id_usuario]
+    );
+
+    if (rUser.rows.length === 0) {
       return res.status(500).send({ message: "Error usuario" });
     }
 
-    const { Empresa, Rol_Usuario } = userRows[0];
+    const { empresa, rol_usuario } = rUser.rows[0];
 
     let sql = `
-      SELECT 
-        n.ID,
-        n.ID_Progreso,
-        n.Folio,
-        n.Tipo,
-        n.Empresa,
-        n.Mensaje,
-        DATE_FORMAT(n.Fecha,'%Y-%m-%d %H:%i') AS Fecha,
-        IF(nl.id_usuario IS NULL, 0, 1) AS Leida,
-        pa.Archivo
+      SELECT
+        n.id,
+        n.id_progreso,
+        n.folio,
+        n.tipo,
+        n.empresa,
+        n.mensaje,
+        to_char(n.fecha, 'YYYY-MM-DD HH24:MI') AS fecha,
+        CASE WHEN nl.id_usuario IS NULL THEN 0 ELSE 1 END AS leida,
+        pa.archivo
       FROM notificaciones n
       LEFT JOIN notificaciones_leidas nl
-        ON n.ID = nl.id_notificacion AND nl.id_usuario = ?
+        ON n.id = nl.id_notificacion AND nl.id_usuario = $1
       LEFT JOIN progreso_adjuntos pa
-        ON pa.ID_Progreso = n.ID_Progreso
+        ON pa.id_progreso = n.id_progreso
     `;
 
     const params = [id_usuario];
 
-    if (Rol_Usuario === "Cliente") {
-      sql += " WHERE n.Empresa = ? ";
-      params.push(Empresa);
+    if (rol_usuario === "Cliente") {
+      sql += ` WHERE n.empresa = $2 `;
+      params.push(empresa);
     }
 
-    sql += " ORDER BY n.Fecha DESC, n.ID DESC";
+    sql += ` ORDER BY n.fecha DESC, n.id DESC`;
 
-    db.query(sql, params, (err, rows) => {
-      if (err) {
-        return res.status(500).send({ message: "Error notificaciones" });
+    const r = await db.query(sql, params);
+
+    const map = {};
+    for (const row of r.rows) {
+      if (!map[row.id]) {
+        map[row.id] = {
+          id: row.id,
+          id_progreso: row.id_progreso,
+          folio: row.folio,
+          tipo: row.tipo,
+          empresa: row.empresa,
+          mensaje: String(row.mensaje || "").replace(/\\n/g, "\n"),
+          fecha: row.fecha,
+          leida: row.leida,
+          adjuntos: [],
+        };
       }
+      if (row.archivo && !map[row.id].adjuntos.includes(row.archivo)) {
+        map[row.id].adjuntos.push(row.archivo);
+      }
+    }
 
-      const map = {};
-
-      rows.forEach((r) => {
-        if (!map[r.ID]) {
-          map[r.ID] = {
-            ID: r.ID,
-            ID_Progreso: r.ID_Progreso,
-            Folio: r.Folio,
-            Tipo: r.Tipo,
-            Empresa: r.Empresa,
-            Mensaje: r.Mensaje.replace(/\\n/g, "\n"),
-            Fecha: r.Fecha,
-            Leida: r.Leida,
-            Adjuntos: [],
-          };
-        }
-
-        if (r.Archivo && !map[r.ID].Adjuntos.includes(r.Archivo)) {
-          map[r.ID].Adjuntos.push(r.Archivo);
-        }
-      });
-
-      res.json(Object.values(map));
-    });
-  });
+    res.json(Object.values(map));
+  } catch (err) {
+    console.error("❌ Error notificaciones:", err);
+    res.status(500).send({ message: "Error notificaciones" });
+  }
 });
 
-//Marcar Leida
-api.post("/notificaciones/marcar-leida", (req, res) => {
-  const { id_usuario, id_notificacion } = req.body;
+// MARCAR LEÍDA (una)
+api.post("/notificaciones/marcar-leida", async (req, res) => {
+  try {
+    const { id_usuario, id_notificacion } = req.body;
 
-  if (!id_usuario || !id_notificacion) {
-    return res.status(400).send({ message: "Datos inválidos" });
-  }
-
-  const sql = `
-    INSERT IGNORE INTO notificaciones_leidas
-    (id_notificacion, id_usuario)
-    VALUES (?, ?)
-  `;
-
-  db.query(sql, [id_notificacion, id_usuario], (err) => {
-    if (err) {
-      console.error("❌ Error marcar leída:", err);
-      return res.status(500).send({ message: "Error" });
+    if (!id_usuario || !id_notificacion) {
+      return res.status(400).send({ message: "Datos inválidos" });
     }
+
+    await db.query(
+      `INSERT INTO notificaciones_leidas (id_notificacion, id_usuario)
+       VALUES ($1, $2)
+       ON CONFLICT (id_notificacion, id_usuario) DO NOTHING`,
+      [id_notificacion, id_usuario]
+    );
+
     res.send({ success: true });
-  });
+  } catch (err) {
+    console.error("❌ Error marcar leída:", err);
+    res.status(500).send({ message: "Error" });
+  }
 });
 
-//PREVIEW DEL REPORTE
-api.post("/reporte/preview", (req, res) => {
-  const { tipo, empresa, mes, anio, desde, hasta } = req.body;
+// PREVIEW REPORTE
+api.post("/reporte/preview", async (req, res) => {
+  try {
+    const { tipo, empresa, mes, anio, desde, hasta } = req.body;
 
-  let sql = `
-    SELECT 
-      Folio_Orden,
-      Empresa,
-      Descripcion,
-      DATE_FORMAT(Fecha_Creacion, '%Y-%m-%d') AS Fecha,
-      Estatus
-    FROM ordenes_produccion
-    WHERE 1=1
-  `;
-  const params = [];
+    let sql = `
+      SELECT
+        folio_orden,
+        empresa,
+        descripcion,
+        to_char(fecha_creacion, 'YYYY-MM-DD') AS fecha,
+        estatus
+      FROM ordenes_produccion
+      WHERE 1=1
+    `;
+    const params = [];
+    let idx = 1;
 
-  if (empresa) {
-    sql += " AND Empresa LIKE ? ";
-    params.push(`%${empresa}%`);
-  }
-
-  if (desde) {
-    sql += " AND DATE(Fecha_Creacion) >= ? ";
-    params.push(desde);
-  }
-
-  if (hasta) {
-    sql += " AND DATE(Fecha_Creacion) <= ? ";
-    params.push(hasta);
-  }
-
-  if (tipo === "mes" && mes) {
-    sql += " AND DATE_FORMAT(Fecha_Creacion,'%Y-%m') = ? ";
-    params.push(mes);
-  }
-
-  if (tipo === "anio" && anio) {
-    sql += " AND YEAR(Fecha_Creacion) = ? ";
-    params.push(anio);
-  }
-
-  sql += " ORDER BY Fecha_Creacion DESC";
-
-  db.query(sql, params, (err, rows) => {
-    if (err) {
-      console.error("Error reporte preview:", err);
-      return res.status(500).send({ message: "Error generando preview" });
+    if (empresa) {
+      sql += ` AND empresa ILIKE $${idx++} `;
+      params.push(`%${empresa}%`);
     }
-    res.json(rows);
-  });
+    if (desde) {
+      sql += ` AND fecha_creacion::date >= $${idx++}::date `;
+      params.push(desde);
+    }
+    if (hasta) {
+      sql += ` AND fecha_creacion::date <= $${idx++}::date `;
+      params.push(hasta);
+    }
+
+    if (tipo === "mes" && mes) {
+      // mes "YYYY-MM"
+      sql += ` AND to_char(fecha_creacion, 'YYYY-MM') = $${idx++} `;
+      params.push(mes);
+    }
+
+    if (tipo === "anio" && anio) {
+      sql += ` AND EXTRACT(YEAR FROM fecha_creacion) = $${idx++} `;
+      params.push(Number(anio));
+    }
+
+    sql += " ORDER BY fecha_creacion DESC";
+
+    const r = await db.query(sql, params);
+    res.json(r.rows);
+  } catch (err) {
+    console.error("❌ Error reporte preview:", err);
+    res.status(500).send({ message: "Error generando preview" });
+  }
 });
 
-//GENERAR REPORTE
+// GENERAR REPORTE PDF (igual que tenías, no depende de MySQL)
 api.post("/reporte/pdf", (req, res) => {
   const { data } = req.body;
 
-  const doc = new PDFDocument({
-    size: "A4",
-    margin: 40
-  });
-
+  const doc = new PDFDocument({ size: "A4", margin: 40 });
   res.setHeader("Content-Type", "application/pdf");
   res.setHeader("Content-Disposition", "attachment; filename=reporte-ordenes.pdf");
   doc.pipe(res);
-
-  /* HEADER CORPORATIVO (CONTROL ABSOLUTO) */
 
   const logoPath = path.join(__dirname, "assets", "logo.png");
 
   const headerTop = 40;
   const logoHeight = 70;
 
-  // LOGO (IZQUIERDA)
   if (fs.existsSync(logoPath)) {
     doc.image(logoPath, 40, headerTop, { height: logoHeight });
   }
 
-  // TÍTULO (CENTRADO EN ÁREA DERECHA)
   const titleX = 160;
   const titleWidth = 360;
 
@@ -1264,47 +1125,28 @@ api.post("/reporte/pdf", (req, res) => {
     .font("Helvetica-Bold")
     .fontSize(20)
     .fillColor("#2563eb")
-    .text(
-      "Reporte de Órdenes de Servicio",
-      titleX,
-      headerTop + 10,
-      { width: titleWidth, align: "center" }
-    );
+    .text("Reporte de Órdenes de Servicio", titleX, headerTop + 10, {
+      width: titleWidth, align: "center"
+    });
 
-  // FECHA (DERECHA REAL)
   const fechaGen = new Date().toLocaleDateString("es-MX", {
-    year: "numeric",
-    month: "long",
-    day: "numeric"
+    year: "numeric", month: "long", day: "numeric"
   });
 
   doc
     .font("Helvetica")
     .fontSize(10)
     .fillColor("#374151")
-    .text(
-      `Fecha de generación: ${fechaGen}`,
-      titleX,
-      headerTop + 45,
-      { width: titleWidth, align: "right" }
-    );
-
-  /* TABLA (SIN FILTROS, LIMPIO)*/
+    .text(`Fecha de generación: ${fechaGen}`, titleX, headerTop + 45, {
+      width: titleWidth, align: "right"
+    });
 
   const tableTop = headerTop + logoHeight + 40;
   const rowHeight = 22;
 
-  const col = {
-    folio: 40,
-    empresa: 140,
-    desc: 260,
-    fecha: 430,
-    estatus: 500
-  };
+  const col = { folio: 40, empresa: 140, desc: 260, fecha: 430, estatus: 500 };
 
-  // HEADER TABLA
   doc.rect(40, tableTop, 520, rowHeight).fill("#2563eb");
-
   doc
     .fillColor("#ffffff")
     .font("Helvetica-Bold")
@@ -1317,44 +1159,34 @@ api.post("/reporte/pdf", (req, res) => {
 
   let y = tableTop + rowHeight;
 
-  const totales = {
-    Activo: 0,
-    Administrativo: 0,
-    Operaciones: 0,
-    Entregado: 0
-  };
+  const totales = { Activo: 0, Administrativo: 0, Operaciones: 0, Entregado: 0 };
 
-  data.forEach((o, i) => {
+  (data || []).forEach((o, i) => {
     if (y > 760) {
       doc.addPage();
       y = 60;
     }
 
-    if (i % 2 === 0) {
-      doc.rect(40, y, 520, rowHeight).fill("#f1f5f9");
-    }
+    if (i % 2 === 0) doc.rect(40, y, 520, rowHeight).fill("#f1f5f9");
 
     doc
       .fillColor("#000")
       .font("Helvetica")
       .fontSize(9)
-      .text(o.Folio_Orden, col.folio, y + 6)
-      .text(o.Empresa, col.empresa, y + 6, { width: 110 })
-      .text(o.Descripcion || "", col.desc, y + 6, { width: 150 })
-      .text(o.Fecha || "", col.fecha, y + 6)
+      .text(o.folio_orden || o.Folio_Orden || "", col.folio, y + 6)
+      .text(o.empresa || o.Empresa || "", col.empresa, y + 6, { width: 110 })
+      .text(o.descripcion || o.Descripcion || "", col.desc, y + 6, { width: 150 })
+      .text(o.fecha || o.Fecha || "", col.fecha, y + 6)
       .fontSize(8.5)
-      .text(o.Estatus, col.estatus, y + 6, { width: 80 });
+      .text(o.estatus || o.Estatus || "", col.estatus, y + 6, { width: 80 });
 
-    if (totales[o.Estatus] !== undefined) {
-      totales[o.Estatus]++;
-    }
+    const est = (o.estatus || o.Estatus || "");
+    if (totales[est] !== undefined) totales[est]++;
 
     y += rowHeight;
   });
 
-  /* RESUMEN GENERAL*/
   doc.addPage();
-
   doc
     .font("Helvetica-Bold")
     .fontSize(18)
@@ -1379,53 +1211,41 @@ api.post("/reporte/pdf", (req, res) => {
       .fillColor("#2563eb")
       .text(total, x + 15, yCard + 35);
 
-    if (index % 2 === 0) {
-      x += 250;
-    } else {
-      x = 80;
-      yCard += 100;
-    }
+    if (index % 2 === 0) x += 250;
+    else { x = 80; yCard += 100; }
   });
 
   doc.end();
 });
 
 // AGREGAR FOTOS A UNA NOTA EXISTENTE
-api.post(
-  "/progreso/:id/fotos",
-  upload.array("fotos", 10),
-  (req, res) => {
-    const progresoId = req.params.id;
+api.post("/progreso/:id/fotos", upload.array("fotos", 10), async (req, res) => {
+  try {
+    const progresoId = Number(req.params.id);
     const fotos = req.files || [];
 
-    if (!fotos.length) {
-      return res.status(400).send({ message: "No se recibieron fotos" });
-    }
+    if (!fotos.length) return res.status(400).send({ message: "No se recibieron fotos" });
 
     console.log("➕ Agregando fotos a nota:", progresoId);
     console.log("📸 Fotos recibidas:", fotos.map(f => f.filename));
 
-    fotos.forEach((f) => {
+    const inserts = fotos.map((f) =>
       db.query(
-        `INSERT INTO progreso_adjuntos (ID_Progreso, Archivo)
-         VALUES (?, ?)`,
-        [progresoId, f.filename],
-        (err) => {
-          if (err) {
-            console.error("❌ Error guardando adjunto:", err);
-          }
-        }
-      );
-    });
+        `INSERT INTO progreso_adjuntos (id_progreso, archivo) VALUES ($1, $2)`,
+        [progresoId, f.filename]
+      )
+    );
 
-    res.send({
-      message: "Fotos agregadas correctamente",
-      total: fotos.length
-    });
+    await Promise.allSettled(inserts);
+
+    res.send({ message: "Fotos agregadas correctamente", total: fotos.length });
+  } catch (err) {
+    console.error("❌ Error agregando fotos:", err);
+    res.status(500).send({ message: "Error agregando fotos" });
   }
-);
+});
 
-///prueba
+// TEST EMAIL
 api.get("/test-email", async (req, res) => {
   try {
     await transporter.sendMail({
@@ -1441,14 +1261,12 @@ api.get("/test-email", async (req, res) => {
   }
 });
 
-
-
-
-api.get("/test-db", (req, res) => {
-  db.query("SELECT 1 + 1 AS test", (err, result) => {
-    if (err) {
-      return res.status(500).json({ error: err.message });
-    }
-    res.json({ ok: true, result });
-  });
+// TEST DB
+api.get("/test-db", async (req, res) => {
+  try {
+    const r = await db.query("SELECT 1 + 1 AS test");
+    res.json({ ok: true, result: r.rows });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
