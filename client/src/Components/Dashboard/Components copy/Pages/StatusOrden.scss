@@ -228,10 +228,9 @@
 }
 }
 
-//RESPONSIVE
+//responsive
 @media (max-width: 1024px) {
-
-  .upSection .status-header {
+  .upSection .s-header {
     display: grid !important;
     grid-template-columns: 1fr auto;
     grid-template-areas:
@@ -242,26 +241,25 @@
   }
 
   /* TÍTULO */
-  .upSection .status-header .title {
+  .upSection .s-header .title {
     grid-area: title;
     text-align: center;
   }
 
   /* SEARCH */
-  .upSection .status-header .search {
+  .upSection .s-header .search {
     grid-area: search;
     width: 100%;
     max-width: 100%;
   }
 
   /* CAMPANA */
-  .upSection .status-header .adminDiv {
+  .upSection .s-header .adminDiv {
     grid-area: admin;
     justify-self: end;
   }
 }
 
-//Linea del tiempo
 @media (max-width: 725px) {
   .upSection .timeline {
     padding-left: 40px;
@@ -283,5 +281,39 @@
     &::before {
       left: -6px !important;
     }
+  }
+
+  .form-horizontal {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* RESPONSIVE PARA CELULARES (IPHONE / SAMSUNG) */
+@media (max-width: 600px) {
+
+  .upSection {
+    padding: 1rem;
+    width: 100%;
+  }
+
+  .upSection .status-header {
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.8rem;
+  }
+
+  .upSection .status-header .title h1 {
+    font-size: 1.6rem;
+    text-align: center;
+  }
+
+  .upSection .status-header .search {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .upSection .status-header .adminDiv {
+    align-self: flex-end;
   }
 }

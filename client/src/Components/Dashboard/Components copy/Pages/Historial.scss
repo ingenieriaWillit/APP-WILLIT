@@ -525,128 +525,32 @@ input[type="date"] {
   }
 }
 
-/* =========================================
-   CELULARES GRANDES (Android / iPhone)
-========================================= */
-
-@media screen and (max-width: 699px) {
+/* RESPONSIVE CELULARES PEQUEÑOS */
+@media (max-width: 600px) {
 
   .upSection {
     padding: 1rem;
-    width: 100% !important;
   }
 
-  .his-header {
+  .upSection .historial-header {
     display: flex !important;
     flex-direction: column;
     align-items: center;
     gap: 0.8rem;
-
-    .title h1 {
-      font-size: 1.6rem !important;
-      text-align: center;
-    }
-
-    .search {
-      width: 100% !important;
-      max-width: 100% !important;
-      padding: 0.45rem 0.7rem;
-    }
-
-    .adminDiv {
-      align-self: flex-end;
-    }
   }
 
-  .busqueda {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 1rem;
+  .upSection .historial-header .title h1 {
+    font-size: 1.6rem;
+    text-align: center;
+  }
 
-    .filters {
-      flex-wrap: wrap;
-      gap: 0.7rem;
+  .upSection .historial-header .search {
+    width: 100%;
+    max-width: 100%;
+  }
 
-      .date-filter {
-        width: 100%;
-
-        input {
-          width: 100%;
-        }
-      }
-
-      .btn-clear {
-        width: 100%;
-      }
-    }
-
-    .btn-new {
-      width: 100% !important;
-      height: 48px !important;
-    }
+  .upSection .historial-header .adminDiv {
+    align-self: flex-end;
   }
 }
 
-/* =========================================
-   CELULARES PEQUEÑOS
-========================================= */
-
-@media screen and (max-width: 480px) {
-
-  .upSection {
-    padding: 0.8rem;
-  }
-
-  .his-header {
-
-    .title h1 {
-      font-size: 1.3rem !important;
-    }
-
-    /* Ocultar buscador en pantallas muy chicas */
-    .search {
-      display: none;
-    }
-
-    .adminDiv {
-      justify-content: center;
-      width: 100%;
-    }
-  }
-
-  .busqueda {
-
-    .filters {
-      flex-direction: column;
-      gap: 0.5rem;
-    }
-
-    .btn-new {
-      height: 44px !important;
-    }
-  }
-}
-
-/* =========================================
-   DISPOSITIVOS MUY PEQUEÑOS
-========================================= */
-
-@media screen and (max-width: 360px) {
-
-  .his-header {
-    .title h1 {
-      font-size: 1.1rem !important;
-    }
-  }
-}
-
-/* =========================================
-   SOPORTE NOTCH IPHONE
-========================================= */
-
-@supports(padding: max(0px)) {
-  .upSection {
-    padding-left: max(1rem, env(safe-area-inset-left));
-    padding-right: max(1rem, env(safe-area-inset-right));
-  }
-}
