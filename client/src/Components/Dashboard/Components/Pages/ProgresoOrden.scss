@@ -489,3 +489,124 @@
     justify-self: end;
   }
 }
+
+/* ================= HEADER MOBILE 360px FIX – PROGRESO ================= */
+@media screen and (max-width: 420px) {
+
+  .upSection {
+    padding: 0.75rem !important;
+  }
+
+  .upSection .progreso-header {
+    position: relative;
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.45rem;
+    padding-top: 0.3rem;
+  }
+
+  /* TÍTULO */
+  .upSection .progreso-header .title {
+    width: 100%;
+    text-align: center;
+    padding: 0 2.2rem; /* deja espacio para la campana */
+  }
+
+  .upSection .progreso-header .title h1 {
+    font-size: 1.15rem !important;
+    line-height: 1.25;
+    font-weight: 800;
+    word-break: break-word;
+  }
+
+  /* CAMPANA */
+  .upSection .progreso-header .notif-wrapper,
+  .upSection .progreso-header .adminDiv {
+    position: absolute;
+    top: 0.2rem;
+    right: 0.2rem;
+  }
+
+  .upSection .progreso-header .adminDiv {
+    min-width: auto !important;
+    height: auto;
+  }
+
+  .upSection .progreso-header .adminDiv .icon {
+    font-size: 1.55rem !important;
+  }
+
+  /* SEARCH – visible debajo del título */
+  .upSection .progreso-header .search {
+    display: flex !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-top: 0.4rem;
+    padding: 0.45rem 0.7rem;
+    order: 3;
+  }
+
+  .upSection .progreso-header .search input {
+    font-size: 0.85rem;
+  }
+}
+
+/* ================= NOTAS RESPONSIVE – MOBILE FIX ================= */
+@media screen and (max-width: 420px) {
+
+  /* GRID → columna única real */
+  .upSection .notas-grid {
+    grid-template-columns: 1fr !important;
+    gap: 1rem;
+    padding: 0 0.2rem; /* evita corte visual */
+  }
+
+  /* TARJETA */
+  .upSection .nota-card {
+    padding: 1.1rem 1rem;
+    border-left: none !important;
+    border-top: 5px solid var(--primaryColor);
+    border-radius: 16px;
+    min-height: auto;
+  }
+
+  /* Header de la nota */
+  .upSection .nota-card .nota-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+  }
+
+  .upSection .nota-card .nota-header .nota-title h3 {
+    font-size: 1rem;
+  }
+
+  /* Botón editar → debajo */
+  .upSection .nota-card .btn-editar-nota {
+    align-self: flex-start;
+    font-size: 0.8rem;
+    padding: 0.35rem 0.7rem;
+  }
+
+  /* Texto */
+  .upSection .nota-card .descripcion {
+    font-size: 0.9rem;
+    padding: 0.75rem 0.8rem;
+  }
+
+  .upSection .nota-card .fecha,
+  .upSection .nota-card .usuario {
+    font-size: 0.8rem;
+  }
+
+  /* Colores por etapa (mobile usa top border) */
+  .upSection .nota-card.material { border-top-color: #1e90ff; }
+  .upSection .nota-card.cita { border-top-color: #00bcd4; }
+  .upSection .nota-card.trabajo { border-top-color: #8148ff; }
+  .upSection .nota-card.memoria { border-top-color: #ff9800; }
+  .upSection .nota-card.factura { border-top-color: #ff4f4f; }
+  .upSection .nota-card.contrarecibo { border-top-color: #00c46a; }
+  .upSection .nota-card.finalizado { border-top-color: #0d9488; }
+  .upSection .nota-card.pendiente { border-top-color: #ffdd54; }
+}

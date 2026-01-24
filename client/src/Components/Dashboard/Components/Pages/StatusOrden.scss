@@ -364,3 +364,77 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ================= TIMELINE MOBILE FIX (≤420px) ================= */
+@media screen and (max-width: 420px) {
+
+  /* CONTENEDOR */
+  .upSection {
+    padding: 0.75rem !important;
+  }
+
+  .upSection .timeline {
+    width: 100%;
+    padding-left: 42px;
+  }
+
+  /* LÍNEA */
+  .upSection .timeline::before,
+  .upSection .timeline::after {
+    left: 18px !important;
+  }
+
+  /* ITEM */
+  .upSection .timeline .timeline-item {
+    margin-bottom: 28px;
+  }
+
+  /* ÍCONO */
+  .upSection .timeline .timeline-item .timeline-icon {
+    left: 0 !important;
+    width: 44px;
+    height: 44px;
+    font-size: 20px;
+    margin-left: 0;
+  }
+
+  /* TARJETA */
+  .upSection .timeline .timeline-item .timeline-content {
+    width: 100% !important;
+    left: 0 !important;
+    margin-left: 0;
+    padding: 0.85rem 0.9rem;
+    border-radius: 14px;
+  }
+
+  /* FLECHA */
+  .upSection .timeline .timeline-item .timeline-content::before {
+    left: -6px !important;
+    right: auto !important;
+    background: inherit;
+  }
+
+  /* TÍTULO TARJETA */
+  .upSection .timeline .timeline-item .timeline-content h2 {
+    font-size: 0.80rem;
+    padding: 0.6rem;
+    margin: -0.85rem -0.9rem 0.6rem -0.9rem;
+  }
+
+  /* TEXTO */
+  .upSection .timeline .timeline-item .timeline-content p {
+    font-size: 0.85rem;
+    line-height: 1.35;
+  }
+
+  /* DESACTIVAR LAYOUT IZQ/DER */
+  .upSection .timeline .timeline-item:nth-child(even) .timeline-content,
+  .upSection .timeline .timeline-item:nth-child(odd) .timeline-content {
+    left: 0 !important;
+  }
+
+  /* TOOLTIP DEL ICONO */
+  .timeline-icon.clickable::after {
+    display: none;
+  }
+}

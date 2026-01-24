@@ -554,3 +554,63 @@ input[type="date"] {
   }
 }
 
+@media screen and (max-width: 420px) {
+
+  .upSection {
+    padding: 0.75rem !important;
+  }
+
+  .upSection .his-header {
+    position: relative;
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.45rem;
+    padding-top: 0.4rem;
+  }
+
+  /* TÍTULO */
+  .upSection .his-header .title {
+    width: 100%;
+    text-align: center;
+    padding: 0 2.4rem; /* deja espacio real para la campana */
+  }
+
+  .upSection .his-header .title h1 {
+    font-size: 1.15rem !important;
+    line-height: 1.25;
+    font-weight: 800;
+    word-break: break-word;
+  }
+
+  /* CAMPANA */
+  .upSection .his-header .notif-wrapper,
+  .upSection .his-header .adminDiv {
+    position: absolute;
+    top: 0.35rem;
+    right: 0.35rem;
+  }
+
+  .upSection .his-header .adminDiv {
+    min-width: auto !important;
+    height: auto;
+  }
+
+  .upSection .his-header .adminDiv .icon {
+    font-size: 1.55rem !important;
+  }
+
+  /* SEARCH – visible debajo del título */
+  .upSection .his-header .search {
+    display: flex !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-top: 0.4rem;
+    padding: 0.45rem 0.7rem;
+    order: 3;
+  }
+
+  .upSection .his-header .search input {
+    font-size: 0.85rem;
+  }
+}

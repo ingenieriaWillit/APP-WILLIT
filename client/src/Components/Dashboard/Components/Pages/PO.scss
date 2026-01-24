@@ -772,6 +772,121 @@ input[type="date"] {
   }
 }
 
+/* ================= HEADER MOBILE 360px FIX ================= */
+@media screen and (max-width: 420px) {
+
+  .upSection {
+    padding: 0.75rem !important;
+  }
+
+  .upSection .po-header {
+    position: relative;
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    padding-top: 0.3rem;
+  }
+
+  /* TÍTULO */
+  .upSection .po-header .title {
+    width: 100%;
+    text-align: center;
+    padding: 0 2.2rem; /* deja espacio a la campana */
+  }
+
+  .upSection .po-header .title h1 {
+    font-size: 1.15rem !important;
+    line-height: 1.25;
+    font-weight: 800;
+    word-break: break-word;
+  }
+
+  /* CAMPANA */
+  .upSection .po-header .notif-wrapper,
+  .upSection .po-header .adminDiv {
+    position: absolute;
+    top: 0.2rem;
+    right: 0.2rem;
+  }
+
+  .upSection .po-header .adminDiv {
+    min-width: auto !important;
+    height: auto;
+  }
+
+  .upSection .po-header .adminDiv .icon {
+    font-size: 1.55rem !important;
+  }
+}
+
+/* ================= MODAL EDITAR ORDEN – MOBILE FIX ================= */
+@media screen and (max-width: 480px) {
+
+  .modal-overlay {
+    padding: 0.75rem;
+  }
+
+  .modal-content {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 92vh;
+    padding: 1.4rem 1rem;
+    border-radius: 16px;
+  }
+
+  /* TÍTULO */
+  .modal-content h2 {
+    font-size: 1.25rem;
+    margin-bottom: 1.2rem;
+  }
+
+  /* FORMULARIO A UNA COLUMNA */
+  .form-horizontal {
+    grid-template-columns: 1fr !important;
+    gap: 1rem;
+  }
+
+  .form-horizontal .full {
+    grid-column: span 1 !important;
+  }
+
+  /* INPUTS */
+  .inputDiv label {
+    font-size: 0.85rem;
+  }
+
+  .inputDiv .input {
+    padding: 0.75rem 0.9rem;
+  }
+
+  .inputDiv .input input,
+  .inputDiv .input textarea {
+    font-size: 0.95rem;
+  }
+
+  /* TEXTAREA */
+  .inputDiv textarea {
+    min-height: 110px;
+  }
+
+  /* BOTONES */
+  .modal-buttons {
+    grid-column: span 1;
+    flex-direction: column;
+    gap: 0.7rem;
+    margin-top: 1.2rem;
+  }
+
+  .modal-buttons .btn {
+    width: 100%;
+    padding: 0.85rem;
+    font-size: 0.95rem;
+    justify-content: center;
+  }
+}
+
+
 /* Responsive para las ordenes */
 @media (max-width: 720px) {
   .form-horizontal {

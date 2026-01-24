@@ -589,3 +589,136 @@
     font-size: 1.7rem;
   }
 }
+
+/* ================= HEADER MOBILE FIX – USUARIOS ================= */
+@media screen and (max-width: 420px) {
+
+  .upSection {
+    padding: 0.75rem !important;
+  }
+
+  .upSection .u-header {
+    position: relative;
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.45rem;
+    padding-top: 0.4rem;
+  }
+
+  /* TÍTULO */
+  .upSection .u-header .title {
+    width: 100%;
+    text-align: center;
+    padding: 0 2.4rem; /* espacio real para la campana */
+  }
+
+  .upSection .u-header .title h1 {
+    font-size: 1.15rem !important;
+    line-height: 1.25;
+    font-weight: 800;
+    word-break: break-word;
+  }
+
+  /* CAMPANA */
+  .upSection .u-header .notif-wrapper,
+  .upSection .u-header .adminDiv {
+    position: absolute;
+    top: 0.35rem;
+    right: 0.35rem;
+  }
+
+  .upSection .u-header .adminDiv {
+    min-width: auto !important;
+    height: auto;
+  }
+
+  .upSection .u-header .adminDiv .icon {
+    font-size: 1.55rem !important;
+  }
+
+  /* SEARCH debajo del título */
+  .upSection .u-header .search {
+    display: flex !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-top: 0.4rem;
+    padding: 0.45rem 0.7rem;
+    order: 3;
+  }
+
+  .upSection .u-header .search input {
+    font-size: 0.85rem;
+  }
+}
+
+/* ================= MODAL MOBILE FIX – USUARIOS (FORZADO) ================= */
+@media screen and (max-width: 480px) {
+
+  /* Overlay */
+  .modal-overlay {
+    padding: 0.75rem !important;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Contenedor */
+  .modal-content {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 92vh;
+    padding: 1.4rem 1rem !important;
+    border-radius: 16px;
+  }
+
+  /* Título */
+  .modal-content h2 {
+    font-size: 1.2rem !important;
+    line-height: 1.25;
+    text-align: center;
+    margin-bottom: 1.1rem;
+  }
+
+  /* 🔥 FUERZA EL FORM A UNA COLUMNA */
+  .modal-content .form {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 1rem !important;
+    width: 100%;
+  }
+
+  /* Cada input ocupa todo el ancho */
+  .modal-content .inputDiv {
+    width: 100% !important;
+  }
+
+  .modal-content .inputDiv .input {
+    width: 100% !important;
+    padding: 0.75rem 0.9rem;
+  }
+
+  .modal-content .inputDiv input {
+    width: 100% !important;
+    font-size: 0.95rem;
+  }
+
+  /* Password input */
+  .password-input input {
+    padding-right: 42px;
+  }
+
+  /* Botones */
+  .modal-buttons {
+    flex-direction: column !important;
+    width: 100%;
+    gap: 0.7rem;
+    margin-top: 1.2rem;
+  }
+
+  .modal-buttons .btn {
+    width: 100% !important;
+    justify-content: center;
+    padding: 0.85rem;
+    font-size: 0.95rem;
+  }
+}

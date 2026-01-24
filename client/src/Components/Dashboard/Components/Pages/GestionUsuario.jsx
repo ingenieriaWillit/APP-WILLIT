@@ -261,7 +261,8 @@ const GestionUsuario = () => {
     const usuariosFiltrados = usuarios.filter(
         (u) =>
         u.nombre.toLowerCase().includes(busqueda.toLowerCase()) ||
-        u.correo.toLowerCase().includes(busqueda.toLowerCase())
+        u.correo.toLowerCase().includes(busqueda.toLowerCase()) ||
+        u.empresa.toLowerCase().includes(busqueda.toLowerCase())
     );
 
     return(
@@ -326,7 +327,7 @@ const GestionUsuario = () => {
                                         <td>{u.empresa}</td>
                                         <td>{u.telefono}</td>
                                         <td>
-                                            <span className={`status ${u.Estado}`}>{u.Estado}</span>
+                                            <span className={`status ${u.estado}`}>{u.estado}</span>
                                         </td>
                                         <td className="menu-cell">
                                             <div className="menu-wrapper" ref={menuRef}>

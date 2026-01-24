@@ -124,9 +124,14 @@ const Notification = () => {
 
   return (
     <div className="upSection">
-      <div className="header flex">
-        <h1>Notificaciones</h1>
-        <MdNotificationsNone className="icon" />
+      <div className="header">
+        <div className="title">
+          <h1>Notificaciones</h1>
+        </div>
+
+        <div className="notif-wrapper">
+          <MdNotificationsNone className="icon" />
+        </div>
       </div>
 
       <div className="notifications-list">

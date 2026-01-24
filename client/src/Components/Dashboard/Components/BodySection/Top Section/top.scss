@@ -451,24 +451,46 @@
    CELULARES PEQUEÑOS
 ============================ */
 @media screen and (max-width: 480px) {
-
   .topSection {
 
     .headerSection {
-
-      .title h1 {
-        font-size: 18px;
-      }
-
-      .searchBar {
-        display: none;
-      }
-
-      .adminDiv {
-        display: none;
-      }
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
     }
 
+    /* ===== TÍTULO ===== */
+    .title {
+      flex: 1; /* 🔥 ocupa el espacio disponible */
+      display: flex;
+      align-items: center;
+    }
+
+    .title h1 {
+      font-size: 18px;
+      margin: 0;
+      line-height: 1.2;
+      white-space: normal;     /* 🔥 PERMITE SALTO DE LÍNEA */
+      word-break: break-word; /* 🔥 evita cortes feos */
+    }
+
+    /* ===== NOTIFICACIONES ===== */
+    .notif-wrapper {
+      flex-shrink: 0; /* 🔥 nunca se encoge */
+      display: flex;
+      align-items: center;
+    }
+
+    .adminDiv {
+      display: flex !important;
+      align-items: center;
+
+      .icon {
+        font-size: 26px;
+      }
+    }
     .cardSection {
 
       .rightCard {

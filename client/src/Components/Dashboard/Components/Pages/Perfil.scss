@@ -247,148 +247,122 @@
   }
 }
 
-
 /* 📱💻 RESPONSIVE TABLET */
-@media (min-width: 726px) and (max-width: 1024px) {
+@media screen and (max-width: 1024px) {
   .upSection {
     width: 100%;
     padding: 2rem;
+  }
 
-    .perfil-card {
-      max-width: 600px;
-      padding: 2rem 2.5rem;
-    }
+  .perfil-card {
+    max-width: 600px;
+    padding: 2rem 2.5rem;
+  }
 
-    .perfil-header .perfil-avatar {
-      width: 90px;
-      height: 90px;
-    }
+  .perfil-header .perfil-avatar {
+    width: 90px;
+    height: 90px;
   }
 }
-
-/* =========================================
-   CELULARES GRANDES (Android / iPhone)
-========================================= */
 
 @media screen and (max-width: 768px) {
 
   .upSection {
     padding: 1rem;
-    width: 100% !important;
+    width: 100%;
   }
 
+  /* HEADER */
   .header {
-    flex-direction: column;
-    align-items: center;
-    gap: 0.8rem;
-
-    .title h1 {
-      font-size: 1.6rem !important;
-      text-align: center;
-    }
-
-    .adminDiv {
-      align-self: flex-end;
-
-      .icon {
-        font-size: 30px !important;
-      }
-    }
+    position: relative;
+    justify-content: center;
   }
 
+  .title h1 {
+    font-size: 1.6rem;
+    text-align: center;
+    margin: 0 auto;
+  }
+
+  /* 🔔 CAMPANA */
+  .notif-wrapper {
+    position: absolute;
+    right: 0.8rem;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 20;
+  }
+
+  .notif-wrapper .icon {
+    font-size: 30px;
+  }
+
+  /* PERFIL */
   .perfil-wrapper {
-    padding: 1rem 0 !important;
-    min-height: auto !important;
+    padding: 1rem 0;
+    min-height: auto;
   }
 
   .perfil-card {
-    max-width: 100% !important;
-    padding: 1.6rem 1.4rem !important;
+    max-width: 100%;
+    padding: 1.6rem 1.4rem;
   }
 
   .perfil-header {
     flex-direction: column;
     text-align: center;
-
-    .perfil-avatar {
-      width: 80px !important;
-      height: 80px !important;
-    }
-
-    .perfil-nombre h2 {
-      font-size: 1.3rem !important;
-    }
   }
 
-  .perfil-info {
-    .info-item {
-      font-size: 0.9rem !important;
-      word-break: break-word;
+  .perfil-header .perfil-avatar {
+    width: 80px;
+    height: 80px;
+  }
 
-      &.total {
-        justify-content: center;
-        text-align: center;
-      }
-    }
+  .perfil-nombre h2 {
+    font-size: 1.3rem;
+  }
+
+  .perfil-info .info-item {
+    font-size: 0.9rem;
+    word-break: break-word;
+  }
+
+  .perfil-info .info-item.total {
+    justify-content: center;
+    text-align: center;
   }
 }
-
-/* =========================================
-   CELULARES PEQUEÑOS
-========================================= */
-
 @media screen and (max-width: 480px) {
 
   .upSection {
     padding: 0.8rem;
   }
 
-  .header {
+  .title h1 {
+    font-size: 1.3rem;
+  }
 
-    .title h1 {
-      font-size: 1.3rem !important;
-    }
+  .notif-wrapper {
+    right: 0.6rem;
+  }
 
-    .adminDiv {
-      justify-content: center;
-      width: 100%;
-    }
+  .notif-wrapper .icon {
+    font-size: 28px;
   }
 
   .perfil-card {
-    padding: 1.3rem 1rem !important;
+    padding: 1.3rem 1rem;
   }
 
-  .perfil-header {
-    .perfil-avatar {
-      width: 70px !important;
-      height: 70px !important;
-    }
+  .perfil-header .perfil-avatar {
+    width: 70px;
+    height: 70px;
   }
 
   .perfil-info .info-item {
-    font-size: 0.85rem !important;
+    font-size: 0.85rem;
   }
 }
-
-/* =========================================
-   DISPOSITIVOS MUY PEQUEÑOS
-========================================= */
-
-@media screen and (max-width: 360px) {
-
-  .header .title h1 {
-    font-size: 1.1rem !important;
-  }
-
-  .perfil-card {
-    padding: 1rem 0.8rem !important;
-  }
-}
-
-/* =========================================
-   SOPORTE NOTCH IPHONE
-========================================= */
 
 @supports(padding: max(0px)) {
   .upSection {
