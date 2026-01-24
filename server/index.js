@@ -274,9 +274,7 @@ async function crearNotificacionYEnviarCorreos(
   }
 }
 
-// ===============================
 // ROUTES
-// ===============================
 
 // Root
 api.get('/', (req, res) => res.send('Servidor funcionando correctamente'));
@@ -328,10 +326,10 @@ api.post('/register', async (req, res) => {
     transporter.sendMail({
       from: `"WILL IT SOLUTIONS" <${process.env.MAIL_USER}>`,
       to: setEmail,
-      subject: `¡Bienvenido(a) a Will iT Solutions, ${setNombre}!`,
+      subject: `¡Bienvenido(a) a APP WILLIT, ${setNombre}!`,
       html: `
         <h2>Hola ${setNombre},</h2>
-        <p>¡Gracias por registrarte en <strong>Will iT Solutions</strong>!</p>
+        <p>¡Gracias por registrarte en <strong>APP WILLIT</strong>!</p>
         <p>Tu registro fue exitoso y nos alegra tenerte con nosotros.</p>
         <p>A continuación te compartimos tus credenciales de acceso:</p>
         <div style="background-color:#f4f4f4; padding:10px; border-radius:8px; width:fit-content;">
