@@ -104,6 +104,9 @@ const transporter = nodemailer.createTransport({
   }
 });
 
+const uploadsDir = path.join(__dirname, "uploads");
+if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
+
 // MULTER – IMÁGENES
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, "uploads/"),
@@ -814,7 +817,9 @@ api.post("/progreso", uploadImages.array("fotos", 10), async (req, res) => {
       id_usuario,
       fotos.map(f => f.filename),
       progresoId
-    );
+    ).catch((e) => {
+      console.warn("⚠️ Falló notificación/correo (no bloqueante):", e.message);
+    });
 
     // Si no cambia estatus
     if (!nuevoEstatus || etapasSinEstatus.includes(etapa)) {
@@ -841,7 +846,15 @@ api.post("/progreso", uploadImages.array("fotos", 10), async (req, res) => {
     res.send({ message: "Nota y estatus actualizados", estatus: nuevoEstatus });
   } catch (err) {
     console.error("❌ Error guardando progreso:", err);
-    res.status(500).send({ message: "Error al guardar progreso" });
+    return res.status(500).json({
+      message: "Error al guardar progreso",
+      pg: {
+        code: err.code,       // ej: 23505, 23503
+        detail: err.detail,   // detalle Postgres
+        constraint: err.constraint,
+        table: err.table
+      }
+    });
   }
 });
 
