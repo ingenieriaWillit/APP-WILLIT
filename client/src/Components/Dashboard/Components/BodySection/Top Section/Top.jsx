@@ -38,7 +38,7 @@ const Top = () => {
 
             const res = await axios.get(`${import.meta.env.VITE_API_URL}/notificaciones/${idUsuario}`);
 
-            const hayPendientes = res.data.some(n => n.Leida === 0);
+            const hayPendientes = res.data.some(n => n.leida === 0);
             setHayNueva(hayPendientes);
 
         } catch (err) {
@@ -65,6 +65,8 @@ const Top = () => {
             if (!location.pathname.includes("/dashboard/noti")) {
                 setHayNueva(true);
             }
+
+            verificarNoLeidas();
         };
 
         socket.on("nueva_notificacion", handler);
@@ -103,8 +105,8 @@ const Top = () => {
             const añoActual = hoy.getFullYear();
 
             const totalMesCalc = data.filter((o) => {
-                if (!o.Fecha) return false;
-                const f = new Date(o.Fecha);
+                if (!o.fecha) return false;
+                const f = new Date(o.fecha);
                 return (
                     f.getMonth() + 1 === mesActual &&
                     f.getFullYear() === añoActual

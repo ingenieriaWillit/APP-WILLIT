@@ -65,12 +65,13 @@ const [statusClass, setStatusClass] = useState("");
 
   // VERIFICAR NOTIFICACIONES NO LEÍDAS
   const verificarNoLeidas = async () => {
+    if (!idUsuario) return;
     try {
       const res = await axios.get(
         `${import.meta.env.VITE_API_URL}/notificaciones/${idUsuario}`
       );
 
-      const hay = res.data.some((n) => n.Leida === 0);
+      const hay = (res.data || []).some((n) => Number(n.leida) === 0);
       setHayNueva(hay);
     } catch (err) {
       console.error("Error verificando notificaciones:", err);
@@ -79,7 +80,7 @@ const [statusClass, setStatusClass] = useState("");
 
   useEffect(() => {
     verificarNoLeidas();
-  }, []);
+  }, [idUsuario]);
 
   // SOCKET — INTERNO SIEMPRE ESCUCHA TODO
   useEffect(() => {
@@ -92,11 +93,12 @@ const [statusClass, setStatusClass] = useState("");
       if (!location.pathname.includes("/dashboard/noti")) {
         setHayNueva(true);
       }
+      verificarNoLeidas();
     };
 
     socket.on("nueva_notificacion", handler);
     return () => socket.off("nueva_notificacion", handler);
-  }, [location.pathname]);
+  }, [location.pathname, idUsuario]);
 
   // APAGAR CAMPANA AL ABRIR NOTIFICACIONES
   useEffect(() => {
@@ -312,8 +314,8 @@ const [statusClass, setStatusClass] = useState("");
 
       if (archivo) {
         formData.append("archivoPO", archivo);
-      } else if (modo === "editar" && ordenSeleccionada?.Archivo_PO) {
-        formData.append("archivoActual", ordenSeleccionada.Archivo_PO);
+      } else if (modo === "editar" && ordenSeleccionada?.archivo_po) {
+        formData.append("archivoActual", ordenSeleccionada.archivo_po);
       }
 
       if (modo === "crear") {
@@ -330,6 +332,7 @@ const [statusClass, setStatusClass] = useState("");
       setTimeout(() => {
         setShowModal(false);
         obtenerOrdenes();
+        verificarNoLeidas();
         setMensaje("");
         setStatusClass("");
       }, 1500);

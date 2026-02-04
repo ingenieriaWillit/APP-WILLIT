@@ -59,11 +59,12 @@ export default function ProgresoOrden() {
 
   // CONSULTAR NOTIFICACIONES DEL USUARIO
   const verificarNoLeidas = async () => {
+     if (!idUsuario) return;
     try {
       const res = await axios.get(
         `${import.meta.env.VITE_API_URL}/notificaciones/${idUsuario}`
       );
-      setHayNueva(res.data.some((n) => n.Leida === 0));
+      setHayNueva((res.data || []).some((n) => Number(n.leida) === 0));
     } catch (err) {
       console.error("Error verificando notificaciones:", err);
     }
@@ -76,14 +77,14 @@ export default function ProgresoOrden() {
     const socket = getSocket();
     console.log("📡 ProgresoInterno escuchando socket");
 
-    const handler = (notif) => {
-      if (notif.id_usuario !== idUsuario) return;
-
+    const handler = () => {
       localStorage.setItem(KEY_INTERNO, "false");
 
       if (!location.pathname.includes("/dashboard/noti")) {
         setHayNueva(true);
       }
+
+      verificarNoLeidas();
     };
 
     socket.on("nueva_notificacion", handler);
