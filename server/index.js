@@ -51,6 +51,17 @@ api.use((req, res, next) => {
   next();
 });
 
+api.use((err, req, res, next) => {
+  if (err && err.message && err.message.includes("Formato no permitido")) {
+    return res.status(400).json({ message: err.message });
+  }
+  if (err && err.code === "LIMIT_FILE_SIZE") {
+    return res.status(400).json({ message: "Archivo demasiado grande" });
+  }
+  next(err);
+});
+
+
 app.use("/api", api);
 
 // ===============================
@@ -93,9 +104,7 @@ const transporter = nodemailer.createTransport({
   }
 });
 
-// ===============================
 // MULTER – IMÁGENES
-// ===============================
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, "uploads/"),
   filename: (req, file, cb) => {
@@ -104,21 +113,28 @@ const storage = multer.diskStorage({
   }
 });
 
-const fileFilter = (req, file, cb) => {
-  const allowedTypes = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
-  if (allowedTypes.includes(file.mimetype)) cb(null, true);
-  else cb(new Error("Formato no permitido. Solo PNG, JPG, JPEG, WEBP"), false);
-};
-
-const upload = multer({
+// ✅ PDF (para /po)
+const uploadPDF = multer({
   storage,
-  fileFilter,
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype === "application/pdf") return cb(null, true);
+    return cb(new Error("Formato no permitido. Solo PDF"), false);
+  },
+  limits: { fileSize: 15 * 1024 * 1024 } // 15MB
+});
+
+// ✅ Imágenes (para /progreso)
+const uploadImages = multer({
+  storage,
+  fileFilter: (req, file, cb) => {
+    const allowed = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
+    if (allowed.includes(file.mimetype)) return cb(null, true);
+    return cb(new Error("Formato no permitido. Solo PNG, JPG, JPEG, WEBP"), false);
+  },
   limits: { files: 10, fileSize: 10 * 1024 * 1024 }
 });
 
-// ===============================
 // HELPERS
-// ===============================
 function generarPassword(longitud = 10) {
   const caracteres = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
   let password = '';
@@ -133,9 +149,7 @@ function nowMysqlLike() {
   return new Date().toISOString().slice(0, 16).replace("T", " ");
 }
 
-// ===============================
 // NOTIFICACIONES + EMAIL + SOCKET (POSTGRES)
-// ===============================
 async function crearNotificacionYEnviarCorreos(
   tipo,
   mensajeBase,
@@ -170,7 +184,7 @@ async function crearNotificacionYEnviarCorreos(
       [folio, tipo, mensajeFinal, empresa, idProgreso]
     );
 
-    // 3) Socket (a todos, como lo tenías)
+    // 3) Socket (a todos)
     io.emit("nueva_notificacion", {
       folio,
       tipo,
@@ -271,6 +285,7 @@ async function crearNotificacionYEnviarCorreos(
     console.log("✅ Correo enviado");
   } catch (err) {
     console.error("❌ Error en crearNotificacionYEnviarCorreos:", err);
+    throw err;
   }
 }
 
@@ -519,7 +534,7 @@ api.put("/usuarios/inactivar/:id", async (req, res) => {
 });
 
 // CREAR ORDEN
-api.post("/po", upload.single("archivoPO"), async (req, res) => {
+api.post("/po", uploadPDF.single("archivoPO"), async (req, res) => {
   try {
     const { folioOS, folioPO, folioCot, empresa, descripcion, fecha } = req.body;
     const archivoPO = req.file ? req.file.filename : null;
@@ -548,7 +563,7 @@ api.post("/po", upload.single("archivoPO"), async (req, res) => {
     );
 
     // Notificación automática
-    crearNotificacionYEnviarCorreos(
+    await crearNotificacionYEnviarCorreos(
       "nueva",
       `Nueva orden de servicio registrada para la empresa ${empresa}.`,
       folioOS,
@@ -616,7 +631,7 @@ api.get("/po/:folio", async (req, res) => {
 });
 
 // EDITAR ORDEN
-api.put("/po/:folio", upload.single("archivoPO"), async (req, res) => {
+api.put("/po/:folio", uploadPDF.single("archivoPO"), async (req, res) => {
   try {
     console.log("⚠️ PUT /po ejecutado. Body:", req.body);
 
@@ -731,7 +746,7 @@ api.delete("/po/:folio", async (req, res) => {
 });
 
 // GUARDAR NOTA NUEVA
-api.post("/progreso", upload.array("fotos", 10), async (req, res) => {
+api.post("/progreso", uploadImages.array("fotos", 10), async (req, res) => {
   try {
     const folio = req.body.folio?.trim();
     const etapa = req.body.etapa?.trim().toLowerCase();
@@ -791,7 +806,7 @@ api.post("/progreso", upload.array("fotos", 10), async (req, res) => {
     const empresa = rEmp.rows[0].empresa;
 
     // Notificación por nota
-    crearNotificacionYEnviarCorreos(
+    await crearNotificacionYEnviarCorreos(
       "nota",
       descripcion,
       folio,
@@ -1217,7 +1232,7 @@ api.post("/reporte/pdf", (req, res) => {
 });
 
 // AGREGAR FOTOS A UNA NOTA EXISTENTE
-api.post("/progreso/:id/fotos", upload.array("fotos", 10), async (req, res) => {
+api.post("/progreso/:id/fotos", uploadImages.array("fotos", 10), async (req, res) => {
   try {
     const progresoId = Number(req.params.id);
     const fotos = req.files || [];
