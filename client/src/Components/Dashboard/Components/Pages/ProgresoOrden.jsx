@@ -180,8 +180,11 @@ export default function ProgresoOrden() {
       buscar();
 
     } catch (error) {
-      console.error(error);
-      mostrarAlerta("Error al guardar la nota.", "error");
+      console.log("STATUS:", error?.response?.status);
+      console.log("DATA:", error?.response?.data);   // <- aquí saldrá pg.code / detail
+      console.log("ERR:", error?.message);
+
+      mostrarAlerta(error?.response?.data?.message || "Error al guardar la nota.", "error");
     }
   };
 
